@@ -99,7 +99,7 @@ function App() {
   const onCount = entities.filter(e => (e.entity_id.startsWith('light.') || e.entity_id.startsWith('switch.')) && e.state === 'on').length
   const outside = entities.find(e => e.entity_id.includes('outdoor_temperature'))?.state
   const alarm = entities.find(e => e.entity_id.startsWith('alarm_control_panel.'))
-  const securityStatus = !alarm ? '—' : alarm.state === 'disarmed' ? 'All clear' : alarm.state.replaceAll('_', ' ')
+  const securityStatus = !alarm ? '—' : alarm.state === 'disarmed' ? 'All clear' : alarm.state.replace(/_/g, ' ')
 
   useEffect(() => { let alive = true; loadLayout().then(data => { if (alive && data) setLayout(data) }); return () => { alive = false } }, [])
   useEffect(() => { const clock = setInterval(() => setNow(new Date()), 15000); return () => clearInterval(clock) }, [])
