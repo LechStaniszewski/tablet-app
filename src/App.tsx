@@ -13,6 +13,11 @@ function availableTemperature(value: unknown): boolean {
   if (value === null || value === undefined || String(value).trim() === '') return false
   return Number.isFinite(Number(value))
 }
+function floorHeight(floor: Floor, floors: Floor[]): number {
+  const ordered = [...floors].sort((a, b) => a.level - b.level)
+  const position = ordered.findIndex(item => item.id === floor.id)
+  return Math.max(position, 0) * (floor.spacing || 3.1)
+}
 function TempBadge({ room, onClick }: { room: Room; onClick: () => void }) {
   const tone = room.temperature == null ? 'neutral' : room.temperature < 19 ? 'cool' : room.temperature > 22 ? 'warm' : 'good'
   return <Html position={[0, .24, 0]} center distanceFactor={11} zIndexRange={[40, 0]}><button className={`temp-badge ${tone}`} onClick={onClick}><span>{room.name}</span><b>{room.temperature == null ? '—' : `${room.temperature.toFixed(1)}°`}</b></button></Html>
@@ -22,12 +27,12 @@ function Pin3D({ entity, active, onClick }: { entity: HAEntity; active: boolean;
   const hot = entity.entity_id.startsWith('binary_sensor.') && entity.state === 'on'
   return <Html position={[0, .45, 0]} center distanceFactor={10} zIndexRange={[60, 0]}><button aria-label={entity.attributes.friendly_name || entity.entity_id} className={`device-pin ${light ? 'lit' : ''} ${hot ? 'detected' : ''} ${active ? 'selected' : ''}`} onClick={onClick}>{entity.entity_id.startsWith('light.') ? <Lightbulb size={18}/> : entity.entity_id.startsWith('climate.') ? <Thermometer size={18}/> : entity.entity_id.startsWith('cover.') ? <PanelsTopLeft size={18}/> : <Activity size={18}/>}</button></Html>
 }
-function CameraTransition({ controls, room, floor, rooms }: { controls: React.MutableRefObject<any>; room?: Room; floor?: Floor; rooms: Room[] }) {
+function CameraTransition({ controls, room, floor, floors, rooms }: { controls: React.MutableRefObject<any>; room?: Room; floor?: Floor; floors: Floor[]; rooms: Room[] }) {
   const roomGeometryKey = rooms.map(item => `${item.floorId}:${item.x}:${item.z}:${item.width}:${item.depth}`).join('|')
   useEffect(() => {
     if (!controls.current) return
     if (room) {
-      const floorY = (floor?.level || 0) * (floor?.spacing || 3.1)
+      const floorY = floor ? floorHeight(floor, floors) : 0
       controls.current.setLookAt(room.x + 4.5, floorY + 6, room.z + 5, room.x, floorY, room.z, true)
     } else if (floor) {
       const floorRooms = rooms.filter(item => item.floorId === floor.id)
@@ -38,12 +43,14 @@ function CameraTransition({ controls, room, floor, rooms }: { controls: React.Mu
       const centerX = (minX + maxX) / 2
       const centerZ = (minZ + maxZ) / 2
       const span = Math.max(maxX - minX, maxZ - minZ, 7)
-      const floorY = floor.level * (floor.spacing || 3.1)
+      const floorY = floorHeight(floor, floors)
       controls.current.setLookAt(centerX + span * .85, floorY + span * .85, centerZ + span, centerX, floorY, centerZ, true)
     } else {
-      controls.current.setLookAt(12, 11, 13, 0, 3, 0, true)
+      const heights = floors.map(item => floorHeight(item, floors))
+      const centerY = heights.length ? (Math.min(...heights) + Math.max(...heights)) / 2 : 0
+      controls.current.setLookAt(12, centerY + 8, 13, 0, centerY, 0, true)
     }
-  }, [controls, room?.id, room?.x, room?.z, floor?.id, floor?.level, floor?.spacing, roomGeometryKey])
+  }, [controls, room?.id, room?.x, room?.z, floor?.id, floor?.level, floor?.spacing, roomGeometryKey, floors])
   return null
 }
 
@@ -56,7 +63,7 @@ function HouseScene({ layout, roomId, floorId, entities, selectedEntity, onRoom,
   const controls = useRef<any>(null)
   return <Canvas dpr={[1, 1.5]} frameloop="demand" camera={{ position: [12, 10, 13], fov: 35 }} gl={{ antialias: true, alpha: true }} onPointerMissed={() => {}}>
     <color attach="background" args={['#101719']} /><ambientLight intensity={1.15}/><directionalLight position={[6, 10, 4]} intensity={2.1} castShadow/><pointLight position={[-6, 6, -4]} intensity={1.3} color="#74d8bd"/>
-    <Suspense fallback={null}>{shown.map((floor, fi) => <group key={floor.id} position={[0, floor.level * (floor.spacing || 3.1), 0]}>
+    <Suspense fallback={null}>{shown.map(floor => <group key={floor.id} position={[0, floorHeight(floor, floors), 0]}>
       {(modelUrls[floor.id] || (floor.model ? (floor.model.startsWith('.') || floor.model.startsWith('/') ? floor.model : `./models/${floor.model}`) : '')) ? <Model url={modelUrls[floor.id] || (floor.model!.startsWith('.') || floor.model!.startsWith('/') ? floor.model! : `./models/${floor.model}`)} scale={1}/> : <>
         <mesh position={selectedRoom ? [selectedRoom.x, -.08, selectedRoom.z] : [0, -.08, 0]} receiveShadow><boxGeometry args={selectedRoom ? [selectedRoom.width + .3, .18, selectedRoom.depth + .3] : [9.7, .18, 7.2]}/><meshStandardMaterial color="#263438" roughness={.83}/></mesh>
         {layout.rooms.filter(r => r.floorId === floor.id && (!selectedRoom || r.id === selectedRoom.id)).map(room => <group key={room.id} position={[room.x, .045, room.z]}>
@@ -79,7 +86,7 @@ function HouseScene({ layout, roomId, floorId, entities, selectedEntity, onRoom,
       }))}
       {!selectedRoom && !floorId && <Html position={[4.1, .45, -2.9]} center distanceFactor={15} zIndexRange={[20,0]}><div className="floor-label">LEVEL {floor.level}<span>{floor.name}</span></div></Html>}
     </group>)}</Suspense>
-    {!selectedRoom && !floorId && <gridHelper args={[30, 30, '#324347', '#1d292c']} position={[0,-3.5,0]}/>}<CameraControls ref={controls} makeDefault smoothTime={.7} minPolarAngle={.2} maxPolarAngle={Math.PI/2.05} minDistance={5} maxDistance={30} truckSpeed={0} dollySpeed={0}/><CameraTransition controls={controls} room={selectedRoom} floor={selectedFloor} rooms={layout.rooms}/>
+    {!selectedRoom && !floorId && <gridHelper args={[30, 30, '#324347', '#1d292c']} position={[0,-3.5,0]}/>}<CameraControls ref={controls} makeDefault smoothTime={.7} minPolarAngle={.2} maxPolarAngle={Math.PI/2.05} minDistance={5} maxDistance={30} truckSpeed={0} dollySpeed={0}/><CameraTransition controls={controls} room={selectedRoom} floor={selectedFloor} floors={floors} rooms={layout.rooms}/>
   </Canvas>
 }
 
