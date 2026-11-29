@@ -1,0 +1,19 @@
+{
+  "floors": [
+    { "id": "floor-3", "name": "Third floor", "level": 2, "spacing": 3.1 },
+    { "id": "floor-2", "name": "Second floor", "level": 1, "spacing": 3.1 },
+    { "id": "floor-1", "name": "Ground floor", "level": 0, "spacing": 3.1 }
+  ],
+  "rooms": [
+    { "id": "living", "name": "Living room", "floorId": "floor-1", "x": -2.1, "z": 0.25, "width": 4.1, "depth": 3.5, "temperature": 21.4 },
+    { "id": "kitchen", "name": "Kitchen", "floorId": "floor-1", "x": 2.1, "z": 0.25, "width": 3.9, "depth": 3.5, "temperature": 20.8 },
+    { "id": "hall", "name": "Entry hall", "floorId": "floor-1", "x": 0, "z": -2.15, "width": 3.8, "depth": 1.2, "temperature": 20.2 },
+    { "id": "bedroom", "name": "Main bedroom", "floorId": "floor-2", "x": -2.1, "z": 0.25, "width": 4.1, "depth": 3.5, "temperature": 19.6 },
+    { "id": "office", "name": "Office", "floorId": "floor-2", "x": 2.1, "z": 0.25, "width": 3.9, "depth": 3.5, "temperature": 21.1 },
+    { "id": "bath", "name": "Bathroom", "floorId": "floor-2", "x": 0, "z": -2.15, "width": 3.8, "depth": 1.2, "temperature": 22.3 },
+    { "id": "guest", "name": "Guest room", "floorId": "floor-3", "x": -2.1, "z": 0.25, "width": 4.1, "depth": 3.5, "temperature": 20.4 },
+    { "id": "studio", "name": "Studio", "floorId": "floor-3", "x": 2.1, "z": 0.25, "width": 3.9, "depth": 3.5, "temperature": 20.9 }
+  ],
+  "pins": [],
+  "temperatureOverrides": {}
+}

@@ -1,8 +1,21 @@
 # Habitat · Home
 
-A static, touch-first Home Assistant 3D dashboard. The production build is self-contained and deploys under `/config/www/3d-kiosk/`; it needs no application server. It starts in Demo Mode so the views and editor can be explored before connecting a live Home Assistant instance.
+A touch-first 3D Home Assistant dashboard, packaged as a Home Assistant ingress app. It appears in **Settings → Apps → Install app → Local apps** and opens inside the HA sidebar. Demo Mode is available before connecting to live entity data.
 
-## Develop and build
+## Install through Settings → Apps
+
+This install method requires Home Assistant OS or another Supervisor installation that supports apps. Home Assistant Container does not have the Apps store.
+
+1. On the computer with this project, open the Home Assistant Samba share (or another file transfer method that can write to the HA add-ons directory).
+2. Copy the project files into `/addons/local_apps/habitat_3d_kiosk/`. Keep `config.yaml`, `Dockerfile`, `nginx.conf`, `package.json`, `src/`, and `public/` together in that directory. Do not copy `node_modules/` or `dist/`.
+3. In HA, open **Settings → Apps → Install app**. Open the top-right menu and choose **Check for updates**. The app should appear under **Local apps** as **Habitat 3D Kiosk**.
+4. Select it and choose **Install**. Supervisor builds the frontend and web server into an app container; this first build needs internet access to fetch npm and container packages.
+5. Start the app. Open **3D Kiosk** in the HA sidebar. It is served through HA ingress, so the dashboard detects the HA address automatically.
+6. In the dashboard settings, disable Demo Mode and paste a Home Assistant Long-Lived Access Token to enable live entity state and controls.
+
+The app source in this folder is already arranged as a Local app. For a shareable install repository, publish these files in a Git repository and add its repository URL in the Apps store; the Local app method above does not require publishing.
+
+## Optional standalone build
 
 Requires Node.js 20 or newer.
 
@@ -12,11 +25,11 @@ npm run dev
 npm run build
 ```
 
-The build output is `dist/`. The Vite base is relative (`./`), including the optional `layout.json` and user-selected 3D models.
+The build output is `dist/`. The Vite base is relative (`./`), including the bundled seed `layout.json` and user-selected 3D models. This is useful for a standalone static deployment; it is not needed to install the Local app, which builds the frontend in its Docker image.
 
-## Deploy to Home Assistant OS
+## Standalone static deployment
 
-1. Copy the contents of `dist/` to `/config/www/3d-kiosk/` (create that directory first). Keep `layout.json` beside `index.html`; copy your `.glb` files into a `models/` subdirectory if you want to serve them as static assets.
+1. Copy the contents of `dist/` to `/config/www/3d-kiosk/` (create that directory first); copy your `.glb` files into a `models/` subdirectory if you want to serve them as static assets.
 2. Open `http://homeassistant.local:8123/local/3d-kiosk/index.html` (or your HA host) in Fully Kiosk Browser or an installed kiosk PWA.
 3. Open the gear menu, turn off Demo Mode, paste a Home Assistant Long-Lived Access Token, and save. When served by HA, the origin is used automatically. If serving the dashboard elsewhere, configure the HA URL and allow that origin in HA/CORS or use a same-origin reverse proxy.
 4. Tap the lock in the left rail and enter the default PIN `1234`. Change the PIN in code before deploying for a shared or publicly reachable tablet.
