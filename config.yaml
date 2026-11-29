@@ -1,5 +1,5 @@
 name: "Habitat 3D Kiosk"
-version: "1.5.2"
+version: "1.5.3"
 slug: "habitat_3d_kiosk"
 description: "Touch-first 3D Home Assistant dashboard"
 startup: application

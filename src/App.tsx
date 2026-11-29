@@ -100,12 +100,12 @@ function HouseScene({ layout, roomId, floorId, entities, selectedEntity, onRoom,
         {layout.rooms.filter(r => r.floorId === floor.id && (!selectedRoom || r.id === selectedRoom.id)).map(room => <group key={room.id} position={[room.x, .045, room.z]}>
           <mesh {...roomPointerHandlers(room)}><boxGeometry args={[room.width, .08, room.depth]}/><meshStandardMaterial color={roomId === room.id ? '#284c48' : '#344448'} emissive={roomId === room.id ? '#103a33' : '#000000'} roughness={.58}/></mesh>
           <lineSegments position={[0, .1, 0]}><edgesGeometry args={[new THREE.BoxGeometry(room.width, .15, room.depth)]}/><lineBasicMaterial color="#51736c" transparent opacity={.7}/></lineSegments>
-          <TempBadge room={room} onClick={() => { const sensor = roomTemperatureSensor(room, entities); sensor ? onEntity(sensor.entity_id) : onRoom(room.id) }}/>
+          {!selectedRoom && <TempBadge room={room} onClick={() => { const sensor = roomTemperatureSensor(room, entities); sensor ? onEntity(sensor.entity_id) : onRoom(room.id) }}/>}
         </group>)}
       </>}
       {(modelUrls[floor.id] || floor.model) && layout.rooms.filter(room => room.floorId === floor.id && (!selectedRoom || room.id === selectedRoom.id)).map(room => <group key={`room-hit-${room.id}`} position={[room.x, .05, room.z]}>
         <mesh {...roomPointerHandlers(room)}><boxGeometry args={[room.width, .05, room.depth]}/><meshBasicMaterial transparent opacity={0} depthWrite={false}/></mesh>
-        <TempBadge room={room} onClick={() => { const sensor = roomTemperatureSensor(room, entities); sensor ? onEntity(sensor.entity_id) : onRoom(room.id) }}/>
+        {!selectedRoom && <TempBadge room={room} onClick={() => { const sensor = roomTemperatureSensor(room, entities); sensor ? onEntity(sensor.entity_id) : onRoom(room.id) }}/>}
       </group>)}
       {layout.rooms.filter(room => room.floorId === floor.id && (!selectedRoom || room.id === selectedRoom.id)).flatMap(room => layout.pins.filter(pin => pin.roomId === room.id).map(pin => {
         const entity = entityMap.get(pin.entityId)
