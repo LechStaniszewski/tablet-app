@@ -9,6 +9,10 @@ import { loadLayout, saveLayout } from './storage'
 import type { Floor, HAEntity, Layout, Room } from './types'
 
 function Model({ url, ...props }: { url: string; [key: string]: any }) { const { scene } = useGLTF(url, true); return <primitive object={scene} {...props} /> }
+function availableTemperature(value: unknown): boolean {
+  if (value === null || value === undefined || String(value).trim() === '') return false
+  return Number.isFinite(Number(value))
+}
 function TempBadge({ room, onClick }: { room: Room; onClick: () => void }) {
   const tone = room.temperature == null ? 'neutral' : room.temperature < 19 ? 'cool' : room.temperature > 22 ? 'warm' : 'good'
   return <Html position={[0, .24, 0]} center distanceFactor={11} zIndexRange={[40, 0]}><button className={`temp-badge ${tone}`} onClick={onClick}><span>{room.name}</span><b>{room.temperature == null ? '—' : `${room.temperature.toFixed(1)}°`}</b></button></Html>
@@ -110,7 +114,10 @@ function App() {
   const currentFloor = layout.floors.find(f => f.id === (selectedRoom?.floorId || floorId || layout.floors[0]?.id))
   const selectedEntity = entities.find(e => e.entity_id === selected)
   const onCount = entities.filter(e => (e.entity_id.startsWith('light.') || e.entity_id.startsWith('switch.')) && e.state === 'on').length
-  const outside = entities.find(e => e.entity_id.includes('outdoor_temperature'))?.state
+  const outdoorSensor = entities.find(entity => /outdoor_temperature|outside_temperature/.test(entity.entity_id) && availableTemperature(entity.state))
+    || entities.find(entity => entity.entity_id.startsWith('sensor.') && entity.attributes.device_class === 'temperature' && /outdoor|outside/i.test(`${entity.entity_id} ${entity.attributes.friendly_name || ''}`) && availableTemperature(entity.state))
+  const weatherTemperature = entities.find(entity => entity.entity_id.startsWith('weather.') && availableTemperature(entity.attributes.temperature))?.attributes.temperature
+  const outside = outdoorSensor?.state ?? weatherTemperature
   const alarm = entities.find(e => e.entity_id.startsWith('alarm_control_panel.'))
   const securityStatus = !alarm ? '—' : alarm.state === 'disarmed' ? 'All clear' : alarm.state.replace(/_/g, ' ')
 
