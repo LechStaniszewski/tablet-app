@@ -13,7 +13,7 @@ This install method requires Home Assistant OS or another Supervisor installatio
 5. Start the app. Open **3D Kiosk** in the HA sidebar. It is served through HA ingress, so the dashboard detects the HA address automatically.
 6. In the dashboard settings, disable Demo Mode and paste a Home Assistant Long-Lived Access Token to enable live entity state and controls.
 
-The app source in this folder is already arranged as a Local app. For a shareable install repository, publish these files in a Git repository and add its repository URL in the Apps store; the Local app method above does not require publishing.
+You can also add this published repository directly in **Settings → Apps → Install app → ⋮ → Repositories** using `https://github.com/LechStaniszewski/tablet-app`. The root `repository.yaml` tells Supervisor this Git repository contains a Home Assistant app.
 
 ## Optional standalone build
 
