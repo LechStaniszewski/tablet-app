@@ -35,7 +35,7 @@ function HouseScene({ layout, floorId, roomId, entities, selectedEntity, onRoom,
           <TempBadge room={room} onClick={() => onRoom(room.id)}/>
         </group>)}
       </>}
-      {layout.rooms.filter(r => r.floorId === floor.id && (!roomId || roomId === r.id)).flatMap(room => layout.pins.filter(pin => pin.roomId === room.id).map(pin => { const entity = entityMap.get(pin.entityId) || demoEntities.find(e => e.entity_id === pin.entityId); return entity ? <group key={pin.entityId} position={[pin.x, .16, pin.z]}><Pin3D entity={entity} active={selectedEntity === pin.entity_id} onClick={() => onEntity(pin.entity_id)}/></group> : null }))}
+      {layout.rooms.filter(r => r.floorId === floor.id && (!roomId || roomId === r.id)).flatMap(room => layout.pins.filter(pin => pin.roomId === room.id).map(pin => { const entity = entityMap.get(pin.entityId) || demoEntities.find(e => e.entity_id === pin.entityId); return entity ? <group key={pin.entityId} position={[pin.x, .16, pin.z]}><Pin3D entity={entity} active={selectedEntity === pin.entityId} onClick={() => onEntity(pin.entityId)}/></group> : null }))}
       <Html position={[4.1, .45, -2.9]} center distanceFactor={15} zIndexRange={[20,0]}><div className="floor-label">LEVEL 0{3-floor.level}<span>{floor.name}</span></div></Html>
     </group>)}</Suspense>
     <gridHelper args={[30, 30, '#324347', '#1d292c']} position={[0,-3.5,0]}/><CameraControls makeDefault smoothTime={.7} minPolarAngle={.2} maxPolarAngle={Math.PI/2.05} minDistance={5} maxDistance={30} truckSpeed={2.2}/>
