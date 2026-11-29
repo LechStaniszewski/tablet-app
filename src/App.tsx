@@ -138,10 +138,13 @@ function App() {
     const floors: Floor[] = registry.floors.map((f: any, i: number) => ({ id: f.floor_id || f.id, name: f.name || `Floor ${i + 1}`, level: Number(f.level ?? i), spacing: 3.1 }))
     if (!floors.length) floors.push({ id: 'home', name: 'Home', level: 0, spacing: 3.1 })
     const areas = registry.areas
+    const hasUnassignedAreas = areas.some((area: any) => !floors.some(floor => floor.id === area.floor_id))
+    if (hasUnassignedAreas && !floors.some(floor => floor.level === 0)) floors.push({ id: 'unassigned-level-0', name: 'Unassigned · Level 0', level: 0, spacing: 3.1 })
+    const levelZeroFloor = floors.find(floor => floor.level === 0)!
     setLayout(previous => {
       const rooms: Room[] = areas.map((area: any, i: number) => {
         const id = area.area_id || area.id
-        const floorId = floors.some(floor => floor.id === area.floor_id) ? area.floor_id : floors[0].id
+        const floorId = floors.some(floor => floor.id === area.floor_id) ? area.floor_id : levelZeroFloor.id
         const old = previous.rooms.find(room => room.areaId === id || room.id === id || room.name === area.name)
         return old ? { ...old, id, areaId: id, name: area.name, floorId } : { id, areaId: id, name: area.name, floorId, x: ((i % 3) - 1) * 3.1, z: Math.floor(i / 3) * 2.6 - 1.3, width: 2.8, depth: 2.35, temperature: null }
       })
