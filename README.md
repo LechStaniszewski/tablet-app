@@ -13,7 +13,7 @@ This install method requires Home Assistant OS or another Supervisor installatio
 5. Start the app. Open **3D Kiosk** in the HA sidebar. It is served through HA ingress, so the dashboard detects the HA address automatically.
 6. Open the app. Live entities, controls, and layout storage use the app's internal Home Assistant API proxy; there is no token or demo toggle.
 
-The dashboard has two views: whole-house overview and a focused room. Select a room from the sidebar or house model; use **Whole House** to return. There are no manual zoom controls. The camera moves to a selected room automatically.
+The dashboard has three views: whole-house overview, a selected level, and a focused room. Choose a level or room in the sidebar; select a room on the model to focus it. Use **Overview** to return to the whole house. The camera moves automatically between views and has no manual zoom controls.
 
 Rooms come from Home Assistant areas. Device pins can only be placed inside the room matching the device's assigned HA area. Assign or move devices between areas in Home Assistant first; the editor will not let a pin cross into another room.
 
