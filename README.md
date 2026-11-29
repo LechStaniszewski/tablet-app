@@ -40,7 +40,7 @@ The build output is `dist/`. The Vite base is relative (`./`), including the emp
 3. Standalone static hosting only previews the UI; live entities and controls require the Home Assistant ingress app backend.
 4. Tap the lock in the left rail and enter the default PIN `1234`. Change the PIN in code before deploying for a shared or publicly reachable tablet.
 
-The layout is cached in local storage immediately, read from the `sensor.3d_kiosk_layout` state on startup when available, and seeded from `layout.json`. Admin mode includes JSON import/export, `.glb` upload, a Save to HA button, and a button to copy optional reboot-persistent HA YAML. The app mirrors saves to the optional `3d_kiosk_save_layout` webhook when configured.
+The layout is cached in local storage immediately, read from the `sensor.3d_kiosk_layout` state on startup when available, and seeded from `layout.json`. Admin mode lets you drag rooms, change room width and depth, and select a device then click its new position inside its assigned room. It also includes JSON import/export, `.glb` upload, a Save to HA button, and a button to copy optional reboot-persistent HA YAML. The app mirrors saves to the optional `3d_kiosk_save_layout` webhook when configured.
 
 ## Reboot-persistent layout in Home Assistant
 
