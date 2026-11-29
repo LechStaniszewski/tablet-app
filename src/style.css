@@ -6,3 +6,4 @@
 .room-nav-list{overflow-y:auto;max-height:26vh;min-height:0;scrollbar-width:thin;scrollbar-color:#42524d transparent}.room-nav-list .nav-item{flex:none}.room-nav-list .floor-nav>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.live i.connected{background:#80d1a9;box-shadow:0 0 8px #80d1a9}.overview-return{position:absolute;right:26px;top:88px;height:42px;padding:0 14px;border:1px solid #42544f;border-radius:10px;background:#172321ed;color:#bfdbcc;font:9px var(--mono);letter-spacing:.8px;display:flex;align-items:center;gap:8px;cursor:pointer;z-index:2}
 .floor-label-button{border:0;background:transparent;padding:4px;font-family:inherit;cursor:pointer}.floor-label-button:hover{color:#bce8d0}
 .modal-backdrop{z-index:100}
+.device-drawer{z-index:80}
