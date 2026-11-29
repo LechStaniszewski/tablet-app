@@ -1,20 +1,38 @@
-import { createConnection, createLongLivedTokenAuth, subscribeEntities, getStates, callService, type Connection } from 'home-assistant-js-websocket'
 import type { HAEntity } from './types'
 
-export async function connectHA(base: string, token: string, onEntities: (entities: HAEntity[]) => void, onRegistry?: (registry: { floors: any[]; areas: any[]; devices: any[]; entities: any[] }) => void): Promise<Connection> {
-  const auth = createLongLivedTokenAuth(base, token)
-  const connection = await createConnection({ auth })
-  subscribeEntities(connection, entities => onEntities(Object.entries(entities).map(([entity_id, value]) => ({ ...value, entity_id })) as HAEntity[]))
-  try {
-    const [floors, areas, devices, entities] = await Promise.all(['config/floor_registry/list', 'config/area_registry/list', 'config/device_registry/list', 'config/entity_registry/list'].map(type => connection.sendMessagePromise({ type })))
-    onRegistry?.({ floors: floors as any[], areas: areas as any[], devices: devices as any[], entities: entities as any[] })
-  } catch (error) { console.warn('HA registry lookup unavailable', error) }
-  try { const states = await getStates(connection); onEntities(states as HAEntity[]) } catch { /* subscribeEntities supplies initial state */ }
-  return connection
+export type HAConnection = { close: () => void }
+const endpoint = (name: string) => {
+  const prefix = window.location.pathname.endsWith('/') ? window.location.pathname : `${window.location.pathname}/`
+  return new URL(`${prefix}ha/${name}`, window.location.origin).toString()
 }
-export async function toggleEntity(connection: Connection, entity: HAEntity) {
-  const [domain, service] = entity.entity_id.split('.')
-  if (domain === 'light' || domain === 'switch' || domain === 'input_boolean') await callService(connection, domain, entity.state === 'on' ? 'turn_off' : 'turn_on', { entity_id: entity.entity_id })
-  else if (domain === 'cover') await callService(connection, 'cover', entity.state === 'open' ? 'close_cover' : 'open_cover', { entity_id: entity.entity_id })
-  else if (service) await callService(connection, domain, 'toggle', { entity_id: entity.entity_id })
+
+async function request<T>(name: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(endpoint(name), { ...init, headers: { ...(init?.body ? { 'Content-Type': 'application/json' } : {}), ...init?.headers } })
+  if (!response.ok) throw new Error(`Home Assistant request failed (${response.status})`)
+  return response.json() as Promise<T>
+}
+
+export async function connectHA(onEntities: (entities: HAEntity[]) => void, onRegistry?: (registry: { floors: any[]; areas: any[]; devices: any[]; entities: any[] }) => void): Promise<HAConnection> {
+  let active = true
+  const refreshStates = async () => {
+    const states = await request<HAEntity[]>('states')
+    if (active) onEntities(states)
+  }
+  const [registry] = await Promise.all([request<{ floors: any[]; areas: any[]; devices: any[]; entities: any[] }>('registry'), refreshStates()])
+  if (active) onRegistry?.(registry)
+  const timer = window.setInterval(() => { refreshStates().catch(error => console.warn('HA state refresh failed', error)) }, 3000)
+  return { close: () => { active = false; window.clearInterval(timer) } }
+}
+
+export async function toggleEntity(_connection: HAConnection, entity: HAEntity) {
+  const [domain] = entity.entity_id.split('.')
+  let service: string
+  if (domain === 'light' || domain === 'switch' || domain === 'input_boolean') service = entity.state === 'on' ? 'turn_off' : 'turn_on'
+  else if (domain === 'cover') service = entity.state === 'open' ? 'close_cover' : 'open_cover'
+  else return
+  await callHAService({ domain, service, service_data: { entity_id: entity.entity_id } })
+}
+
+export async function callHAService(payload: { domain: string; service: string; service_data: Record<string, unknown> }) {
+  await request('service', { method: 'POST', body: JSON.stringify(payload) })
 }

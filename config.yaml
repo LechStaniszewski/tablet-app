@@ -1,5 +1,5 @@
 name: "Habitat 3D Kiosk"
-version: "1.0.0"
+version: "1.1.0"
 slug: "habitat_3d_kiosk"
 description: "Touch-first 3D Home Assistant dashboard"
 startup: application
@@ -11,5 +11,7 @@ arch:
   - armv7
 ingress: true
 ingress_port: 8080
+homeassistant_api: true
 panel_icon: mdi:home-floor-3
 panel_title: "3D Kiosk"
+panel_admin: true
