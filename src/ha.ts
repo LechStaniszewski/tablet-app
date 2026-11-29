@@ -17,12 +17,14 @@ export async function connectHA(onEntities: (entities: HAEntity[]) => void, onRe
   const registry = await request<{ floors: any[]; areas: any[]; devices: any[]; entities: any[] }>('registry')
   const deviceAreas = new Map(registry.devices.map(device => [device.id, device.area_id]))
   const entityAreas = new Map(registry.entities.map(entry => [entry.entity_id, entry.area_id || deviceAreas.get(entry.device_id)]))
+  const entityDevices = new Map(registry.entities.map(entry => [entry.entity_id, entry.device_id]))
   onRegistry?.(registry)
   const refreshStates = async () => {
     const states = await request<HAEntity[]>('states')
     if (active) onEntities(states.map(entity => {
       const areaId = entityAreas.get(entity.entity_id) || entity.attributes.area_id
-      return areaId ? { ...entity, attributes: { ...entity.attributes, area_id: areaId } } : entity
+      const deviceId = entityDevices.get(entity.entity_id)
+      return { ...entity, attributes: { ...entity.attributes, ...(areaId ? { area_id: areaId } : {}), ...(deviceId ? { device_id: deviceId } : {}) } }
     }))
   }
   await refreshStates()
