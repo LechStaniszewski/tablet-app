@@ -154,7 +154,7 @@ function App() {
       })
       return { ...previous, floors: floors.sort((a, b) => a.level - b.level), rooms, pins: previous.pins.filter(pin => rooms.some(room => room.id === pin.roomId)) }
     })
-  }).then(conn => { liveConnection = conn; if (active) setConnection(conn) else conn.close() }).catch(() => setToast('Could not connect · open this app through Home Assistant ingress')); return () => { active = false; liveConnection?.close(); setConnection(null) } }, [])
+  }).then(conn => { liveConnection = conn; if (active) { setConnection(conn) } else conn.close() }).catch(() => setToast('Could not connect · open this app through Home Assistant ingress')); return () => { active = false; liveConnection?.close(); setConnection(null) } }, [])
   useEffect(() => {
     if (!entities.length) return
     setLayout(previous => ({ ...previous, rooms: previous.rooms.map(room => {
