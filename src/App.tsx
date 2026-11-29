@@ -1,58 +1,91 @@
-import { Suspense, useEffect, useMemo, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { CameraControls, Html, useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
-import { Activity, AlarmClock, ArrowDown, ArrowUp, BedDouble, Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, CloudSun, DoorOpen, Fan, Flame, House, Lamp, Lightbulb, LockKeyhole, Minus, Moon, MoreHorizontal, PanelsTopLeft, Plus, Power, Settings2, Shield, SlidersHorizontal, Thermometer, Upload, Wind, X } from 'lucide-react'
-import { demoEntities, demoFloors, seedLayout } from './data'
+import { Activity, ArrowDown, Check, ChevronDown, ChevronRight, CircleHelp, CloudSun, House, Lightbulb, LockKeyhole, Minus, PanelsTopLeft, Plus, Power, Settings2, Shield, SlidersHorizontal, Thermometer, Upload, X } from 'lucide-react'
+import { seedLayout } from './data'
 import { callHAService, connectHA, toggleEntity, type HAConnection } from './ha'
 import { loadLayout, saveLayout } from './storage'
 import type { Floor, HAEntity, Layout, Room } from './types'
 
 function Model({ url, ...props }: { url: string; [key: string]: any }) { const { scene } = useGLTF(url, true); return <primitive object={scene} {...props} /> }
 function TempBadge({ room, onClick }: { room: Room; onClick: () => void }) {
-  const tone = room.temperature < 19 ? 'cool' : room.temperature > 22 ? 'warm' : 'good'
-  return <Html position={[room.x, .24, room.z]} center distanceFactor={11} zIndexRange={[40, 0]}><button className={`temp-badge ${tone}`} onClick={onClick}><span>{room.name}</span><b>{room.temperature.toFixed(1)}°</b></button></Html>
+  const tone = room.temperature == null ? 'neutral' : room.temperature < 19 ? 'cool' : room.temperature > 22 ? 'warm' : 'good'
+  return <Html position={[0, .24, 0]} center distanceFactor={11} zIndexRange={[40, 0]}><button className={`temp-badge ${tone}`} onClick={onClick}><span>{room.name}</span><b>{room.temperature == null ? '—' : `${room.temperature.toFixed(1)}°`}</b></button></Html>
 }
 function Pin3D({ entity, active, onClick }: { entity: HAEntity; active: boolean; onClick: () => void }) {
   const light = entity.entity_id.startsWith('light.') && entity.state === 'on'
   const hot = entity.entity_id.startsWith('binary_sensor.') && entity.state === 'on'
   return <Html position={[0, .45, 0]} center distanceFactor={10} zIndexRange={[60, 0]}><button aria-label={entity.attributes.friendly_name || entity.entity_id} className={`device-pin ${light ? 'lit' : ''} ${hot ? 'detected' : ''} ${active ? 'selected' : ''}`} onClick={onClick}>{entity.entity_id.startsWith('light.') ? <Lightbulb size={18}/> : entity.entity_id.startsWith('climate.') ? <Thermometer size={18}/> : entity.entity_id.startsWith('cover.') ? <PanelsTopLeft size={18}/> : <Activity size={18}/>}</button></Html>
 }
-function HouseScene({ layout, floorId, roomId, entities, selectedEntity, onRoom, onEntity, onDrop, admin, modelUrls }: { layout: Layout; floorId: string; roomId: string | null; entities: HAEntity[]; selectedEntity: string | null; onRoom: (id: string) => void; onEntity: (id: string) => void; onDrop: (room: string, point: [number, number, number]) => void; admin: boolean; modelUrls: Record<string, string> }) {
+function CameraTransition({ controls, room, floor }: { controls: React.MutableRefObject<any>; room?: Room; floor?: Floor }) {
+  useEffect(() => {
+    if (!controls.current) return
+    if (room) {
+      const floorY = (floor?.level || 0) * (floor?.spacing || 3.1)
+      controls.current.setLookAt(room.x + 4.5, floorY + 6, room.z + 5, room.x, floorY, room.z, true)
+    } else {
+      controls.current.setLookAt(12, 11, 13, 0, 3, 0, true)
+    }
+  }, [controls, room?.id, room?.x, room?.z, floor?.level, floor?.spacing])
+  return null
+}
+
+function HouseScene({ layout, roomId, entities, selectedEntity, onRoom, onEntity, onDrop, admin, modelUrls }: { layout: Layout; roomId: string | null; entities: HAEntity[]; selectedEntity: string | null; onRoom: (id: string) => void; onEntity: (id: string) => void; onDrop: (room: string, point: [number, number, number]) => void; admin: boolean; modelUrls: Record<string, string> }) {
   const floors = layout.floors
-  const shown = floorId === 'all' ? floors : floors.filter(f => f.id === floorId)
+  const selectedRoom = layout.rooms.find(room => room.id === roomId)
+  const selectedFloor = floors.find(floor => floor.id === selectedRoom?.floorId)
+  const shown = selectedRoom ? floors.filter(floor => floor.id === selectedRoom.floorId) : floors
   const entityMap = useMemo(() => new Map(entities.map(e => [e.entity_id, e])), [entities])
-  const roomList = roomId ? layout.rooms.filter(r => r.id === roomId) : layout.rooms
+  const controls = useRef<any>(null)
   return <Canvas dpr={[1, 1.5]} frameloop="demand" camera={{ position: [12, 10, 13], fov: 35 }} gl={{ antialias: true, alpha: true }} onPointerMissed={() => {}}>
     <color attach="background" args={['#101719']} /><ambientLight intensity={1.15}/><directionalLight position={[6, 10, 4]} intensity={2.1} castShadow/><pointLight position={[-6, 6, -4]} intensity={1.3} color="#74d8bd"/>
     <Suspense fallback={null}>{shown.map((floor, fi) => <group key={floor.id} position={[0, floor.level * (floor.spacing || 3.1), 0]}>
       {(modelUrls[floor.id] || (floor.model ? (floor.model.startsWith('.') || floor.model.startsWith('/') ? floor.model : `./models/${floor.model}`) : '')) ? <Model url={modelUrls[floor.id] || (floor.model!.startsWith('.') || floor.model!.startsWith('/') ? floor.model! : `./models/${floor.model}`)} scale={1}/> : <>
-        <mesh position={[0, -.08, 0]} receiveShadow><boxGeometry args={[9.7, .18, 7.2]}/><meshStandardMaterial color="#263438" roughness={.83}/></mesh>
-        {layout.rooms.filter(r => r.floorId === floor.id).map(room => <group key={room.id} position={[room.x, .045, room.z]}>
+        <mesh position={selectedRoom ? [selectedRoom.x, -.08, selectedRoom.z] : [0, -.08, 0]} receiveShadow><boxGeometry args={selectedRoom ? [selectedRoom.width + .3, .18, selectedRoom.depth + .3] : [9.7, .18, 7.2]}/><meshStandardMaterial color="#263438" roughness={.83}/></mesh>
+        {layout.rooms.filter(r => r.floorId === floor.id && (!selectedRoom || r.id === selectedRoom.id)).map(room => <group key={room.id} position={[room.x, .045, room.z]}>
           <mesh onClick={e => { e.stopPropagation(); onRoom(room.id) }} onPointerUp={e => { if (admin && e.point) onDrop(room.id, [e.point.x, e.point.y, e.point.z]) }}><boxGeometry args={[room.width, .08, room.depth]}/><meshStandardMaterial color={roomId === room.id ? '#284c48' : '#344448'} emissive={roomId === room.id ? '#103a33' : '#000000'} roughness={.58}/></mesh>
           <lineSegments position={[0, .1, 0]}><edgesGeometry args={[new THREE.BoxGeometry(room.width, .15, room.depth)]}/><lineBasicMaterial color="#51736c" transparent opacity={.7}/></lineSegments>
           <TempBadge room={room} onClick={() => onRoom(room.id)}/>
         </group>)}
       </>}
-      {layout.rooms.filter(r => r.floorId === floor.id && (!roomId || roomId === r.id)).flatMap(room => layout.pins.filter(pin => pin.roomId === room.id).map(pin => { const entity = entityMap.get(pin.entityId) || demoEntities.find(e => e.entity_id === pin.entityId); return entity ? <group key={pin.entityId} position={[pin.x, .16, pin.z]}><Pin3D entity={entity} active={selectedEntity === pin.entityId} onClick={() => onEntity(pin.entityId)}/></group> : null }))}
-      <Html position={[4.1, .45, -2.9]} center distanceFactor={15} zIndexRange={[20,0]}><div className="floor-label">LEVEL 0{3-floor.level}<span>{floor.name}</span></div></Html>
+      {(modelUrls[floor.id] || floor.model) && layout.rooms.filter(room => room.floorId === floor.id && (!selectedRoom || room.id === selectedRoom.id)).map(room => <group key={`room-hit-${room.id}`} position={[room.x, .05, room.z]}>
+        <mesh onClick={event => { event.stopPropagation(); onRoom(room.id) }} onPointerUp={event => { if (admin && event.point) onDrop(room.id, [event.point.x, event.point.y, event.point.z]) }}><boxGeometry args={[room.width, .05, room.depth]}/><meshBasicMaterial transparent opacity={0} depthWrite={false}/></mesh>
+        <TempBadge room={room} onClick={() => onRoom(room.id)}/>
+      </group>)}
+      {layout.rooms.filter(room => room.floorId === floor.id && (!selectedRoom || room.id === selectedRoom.id)).flatMap(room => layout.pins.filter(pin => pin.roomId === room.id).map(pin => {
+        const entity = entityMap.get(pin.entityId)
+        const areaId = entity?.attributes.area_id
+        if (!entity || !areaId || areaId !== (room.areaId || room.id)) return null
+        const x = Math.max(room.x - room.width / 2 + .2, Math.min(room.x + room.width / 2 - .2, pin.x))
+        const z = Math.max(room.z - room.depth / 2 + .2, Math.min(room.z + room.depth / 2 - .2, pin.z))
+        return <group key={pin.entityId} position={[x, .16, z]}><Pin3D entity={entity} active={selectedEntity === pin.entityId} onClick={() => onEntity(pin.entityId)}/></group>
+      }))}
+      {!selectedRoom && <Html position={[4.1, .45, -2.9]} center distanceFactor={15} zIndexRange={[20,0]}><div className="floor-label">LEVEL {floor.level}<span>{floor.name}</span></div></Html>}
     </group>)}</Suspense>
-    <gridHelper args={[30, 30, '#324347', '#1d292c']} position={[0,-3.5,0]}/><CameraControls makeDefault smoothTime={.7} minPolarAngle={.2} maxPolarAngle={Math.PI/2.05} minDistance={5} maxDistance={30} truckSpeed={2.2}/>
+    {!selectedRoom && <gridHelper args={[30, 30, '#324347', '#1d292c']} position={[0,-3.5,0]}/>}<CameraControls ref={controls} makeDefault smoothTime={.7} minPolarAngle={.2} maxPolarAngle={Math.PI/2.05} minDistance={5} maxDistance={30} truckSpeed={0} dollySpeed={0}/><CameraTransition controls={controls} room={selectedRoom} floor={selectedFloor}/>
   </Canvas>
 }
 
+function pinInsideRoom(pin: Layout['pins'][number], room: Room) {
+  const margin = Math.min(.2, room.width / 4, room.depth / 4)
+  return {
+    ...pin,
+    roomId: room.id,
+    x: Math.max(room.x - room.width / 2 + margin, Math.min(room.x + room.width / 2 - margin, pin.x)),
+    z: Math.max(room.z - room.depth / 2 + margin, Math.min(room.z + room.depth / 2 - margin, pin.z)),
+  }
+}
+
 function App() {
-  const [demo, setDemo] = useState(true)
   const [layout, setLayout] = useState<Layout>(seedLayout)
-  const [entities, setEntities] = useState<HAEntity[]>(demoEntities)
+  const [entities, setEntities] = useState<HAEntity[]>([])
   const [connection, setConnection] = useState<HAConnection | null>(null)
-  const [floorId, setFloorId] = useState('all')
   const [roomId, setRoomId] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
   const [admin, setAdmin] = useState(false)
   const [pinOpen, setPinOpen] = useState(false)
   const [pin, setPin] = useState('')
-  const [settingsOpen, setSettingsOpen] = useState(false)
   const [toast, setToast] = useState('')
   const [lastAction, setLastAction] = useState(Date.now())
   const [idle, setIdle] = useState(false)
@@ -60,59 +93,97 @@ function App() {
   const [drawer, setDrawer] = useState(false)
   const [now, setNow] = useState(new Date())
   const [brightness, setBrightness] = useState(72)
-  const currentFloor = layout.floors.find(f => f.id === floorId)
-  const selectedEntity = entities.find(e => e.entity_id === selected)
   const selectedRoom = layout.rooms.find(r => r.id === roomId)
+  const currentFloor = layout.floors.find(f => f.id === (selectedRoom?.floorId || layout.floors[0]?.id))
+  const selectedEntity = entities.find(e => e.entity_id === selected)
   const onCount = entities.filter(e => (e.entity_id.startsWith('light.') || e.entity_id.startsWith('switch.')) && e.state === 'on').length
-  const outside = entities.find(e => e.entity_id.includes('outdoor_temperature'))?.state || '12.8'
+  const outside = entities.find(e => e.entity_id.includes('outdoor_temperature'))?.state
+  const alarm = entities.find(e => e.entity_id.startsWith('alarm_control_panel.'))
+  const securityStatus = !alarm ? '—' : alarm.state === 'disarmed' ? 'All clear' : alarm.state.replaceAll('_', ' ')
 
   useEffect(() => { let alive = true; loadLayout().then(data => { if (alive && data) setLayout(data) }); return () => { alive = false } }, [])
   useEffect(() => { const clock = setInterval(() => setNow(new Date()), 15000); return () => clearInterval(clock) }, [])
   useEffect(() => { if (!admin) return; const timer = setInterval(() => { if (Date.now() - lastAction > 120000) { setAdmin(false); setToast('Admin mode locked') } }, 5000); return () => clearInterval(timer) }, [admin, lastAction])
   useEffect(() => { const fn = () => { setLastAction(Date.now()); setIdle(false) }; window.addEventListener('pointerdown', fn, { passive: true }); window.addEventListener('keydown', fn); const idleTimer = setInterval(() => { if (Date.now() - lastAction > 300000) setIdle(true) }, 5000); return () => { window.removeEventListener('pointerdown', fn); window.removeEventListener('keydown', fn); clearInterval(idleTimer) } }, [lastAction])
   useEffect(() => { document.oncontextmenu = () => false; const prevent = (e: TouchEvent) => { if (e.touches.length > 1) e.preventDefault() }; document.addEventListener('touchmove', prevent, { passive: false }); return () => { document.oncontextmenu = null; document.removeEventListener('touchmove', prevent) } }, [])
-  useEffect(() => { if (demo) return; let active = true; let liveConnection: HAConnection | null = null; connectHA(setEntities, registry => {
-    if (!active || !registry.floors.length || !registry.areas.length) return
-    const floors: Floor[] = registry.floors.map((f: any, i: number) => ({ id: f.floor_id || f.floor_id || f.id, name: f.name || `Floor ${i + 1}`, level: Number(f.level ?? i), spacing: 3.1 }))
-    const areas = registry.areas.filter((area: any) => floors.some(f => f.id === area.floor_id))
-    if (!areas.length) return
-    const rooms = areas.map((area: any, i: number) => {
-      const old = layout.rooms.find(r => r.areaId === area.area_id || r.id === area.area_id || r.name === area.name)
-      return old ? { ...old, id: area.area_id || area.id, areaId: area.area_id || area.id, name: area.name, floorId: area.floor_id } : { id: area.area_id || area.id, areaId: area.area_id || area.id, name: area.name, floorId: area.floor_id, x: ((i % 3) - 1) * 3.1, z: Math.floor(i / 3) * 2.6 - 1.3, width: 2.8, depth: 2.35, temperature: 20 }
+  useEffect(() => { let active = true; let liveConnection: HAConnection | null = null; connectHA(setEntities, registry => {
+    if (!active) return
+    const floors: Floor[] = registry.floors.map((f: any, i: number) => ({ id: f.floor_id || f.id, name: f.name || `Floor ${i + 1}`, level: Number(f.level ?? i), spacing: 3.1 }))
+    if (!floors.length) floors.push({ id: 'home', name: 'Home', level: 0, spacing: 3.1 })
+    const areas = registry.areas
+    setLayout(previous => {
+      const rooms: Room[] = areas.map((area: any, i: number) => {
+        const id = area.area_id || area.id
+        const floorId = floors.some(floor => floor.id === area.floor_id) ? area.floor_id : floors[0].id
+        const old = previous.rooms.find(room => room.areaId === id || room.id === id || room.name === area.name)
+        return old ? { ...old, id, areaId: id, name: area.name, floorId } : { id, areaId: id, name: area.name, floorId, x: ((i % 3) - 1) * 3.1, z: Math.floor(i / 3) * 2.6 - 1.3, width: 2.8, depth: 2.35, temperature: null }
+      })
+      return { ...previous, floors: floors.sort((a, b) => a.level - b.level), rooms, pins: previous.pins.filter(pin => rooms.some(room => room.id === pin.roomId)) }
     })
-    setLayout(previous => ({ ...previous, floors: floors.sort((a,b) => a.level - b.level), rooms }))
-  }).then(conn => { liveConnection = conn; if (active) { setConnection(conn); setToast('Connected to Home Assistant') } else conn.close() }).catch(() => setToast('Could not connect · open this app through Home Assistant ingress')); return () => { active = false; liveConnection?.close(); setConnection(null) } }, [demo])
+  }).then(conn => { liveConnection = conn; if (active) { setConnection(conn); setToast('Connected to Home Assistant') } else conn.close() }).catch(() => setToast('Could not connect · open this app through Home Assistant ingress')); return () => { active = false; liveConnection?.close(); setConnection(null) } }, [])
+  useEffect(() => {
+    if (!entities.length) return
+    setLayout(previous => ({ ...previous, rooms: previous.rooms.map(room => {
+      const sensor = entities.find(entity => entity.attributes.area_id === (room.areaId || room.id) && entity.attributes.device_class === 'temperature' && Number.isFinite(Number(entity.state)))
+      return { ...room, temperature: sensor ? Number(sensor.state) : null }
+    }) }))
+  }, [entities])
   const notify = (text: string) => { setToast(text); window.setTimeout(() => setToast(''), 2800) }
-  const chooseFloor = (id: string) => { setFloorId(id); setRoomId(null); setSelected(null) }
-  const save = async () => { const ok = await saveLayout(layout); notify(ok ? 'Layout saved to Home Assistant' : 'Saved on this tablet · open through the HA app to sync') }
+  const save = async () => {
+    const validPins = layout.pins.flatMap(pin => {
+      const entity = entities.find(item => item.entity_id === pin.entityId)
+      const room = layout.rooms.find(item => item.id === pin.roomId)
+      const areaId = entity?.attributes.area_id
+      return entity && room && areaId && areaId === (room.areaId || room.id) ? [pinInsideRoom(pin, room)] : []
+    })
+    const cleanLayout = { ...layout, pins: validPins }
+    setLayout(cleanLayout)
+    const ok = await saveLayout(cleanLayout)
+    notify(ok ? 'Layout saved to Home Assistant' : 'Saved on this tablet · HA sync unavailable')
+  }
   const exportLayout = () => { const blob = new Blob([JSON.stringify(layout, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'layout.json'; a.click(); URL.revokeObjectURL(url) }
   const importLayout = (file?: File) => { if (!file) return; file.text().then(raw => { try { setLayout(JSON.parse(raw)); notify('Layout imported') } catch { notify('That JSON file is not a valid layout') } }) }
   const copyYaml = async () => { const yaml = `template:\n  - trigger:\n      - platform: webhook\n        webhook_id: 3d_kiosk_save_layout\n        allowed_methods: [POST]\n        local_only: true\n    sensor:\n      - name: "3D Kiosk Layout"\n        unique_id: 3d_kiosk_layout\n        state: "configured"\n        attributes:\n          layout_data: "{{ trigger.json.layout_data }}"`; await navigator.clipboard.writeText(yaml); notify('HA persistence YAML copied') }
-  const device = async (entity: HAEntity) => { if (demo) { setEntities(prev => prev.map(e => e.entity_id === entity.entity_id ? { ...e, state: e.state === 'on' ? 'off' : 'on' } : e)); return } if (connection) try { await toggleEntity(connection, entity) } catch { notify('Service call failed') } }
-  const updateRoom = (id: string) => { setRoomId(id); setSelected(null); if (floorId === 'all') { const r = layout.rooms.find(r => r.id === id); if (r) setFloorId(r.floorId) } }
-  const assignPin = (entityId: string, room: Room) => { const p = layout.pins.find(x => x.entityId === entityId); setLayout({ ...layout, pins: p ? layout.pins.map(x => x.entityId === entityId ? { ...x, roomId: room.id } : x) : [...layout.pins, { entityId, roomId: room.id, x: room.x, y: .2, z: room.z }] }) }
-  const roomDevices = entities.filter(e => (e.attributes.area_id === roomId || layout.pins.some(p => p.entityId === e.entity_id && p.roomId === roomId) || (roomId && e.entity_id.includes(roomId))) && !e.entity_id.startsWith('sensor.'))
-  const floorAvg = (floor: Floor) => { const rs = layout.rooms.filter(r => r.floorId === floor.id); return (rs.reduce((sum, r) => sum + r.temperature, 0) / Math.max(1, rs.length)).toFixed(1) }
+  const device = async (entity: HAEntity) => { if (!connection) return notify('Home Assistant is not connected'); try { await toggleEntity(connection, entity) } catch { notify('Service call failed') } }
+  const updateRoom = (id: string) => { setRoomId(id); setSelected(null) }
+  const assignPin = (entityId: string, room: Room) => {
+    const entity = entities.find(item => item.entity_id === entityId)
+    const areaId = entity?.attributes.area_id
+    if (!areaId) return notify('Assign this device to a Home Assistant area first')
+    if (areaId !== (room.areaId || room.id)) return notify('Devices can only be placed in their assigned room')
+    const existing = layout.pins.find(pin => pin.entityId === entityId)
+    const pin = pinInsideRoom(existing || { entityId, roomId: room.id, x: room.x, y: .2, z: room.z }, room)
+    setLayout(previous => ({ ...previous, pins: [...previous.pins.filter(item => item.entityId !== entityId), pin] }))
+  }
+  const placeSelectedPin = (targetRoomId: string, point: [number, number, number]) => {
+    if (!admin || !selected) return
+    const entity = entities.find(item => item.entity_id === selected)
+    const room = layout.rooms.find(item => item.id === targetRoomId)
+    if (!entity || !room) return
+    const areaId = entity.attributes.area_id
+    if (!areaId) return notify('Assign this device to a Home Assistant area first')
+    if (areaId !== (room.areaId || room.id)) return notify('Devices can only be placed in their assigned room')
+    const pin = pinInsideRoom({ entityId: selected, roomId: room.id, x: point[0], y: .2, z: point[2] }, room)
+    setLayout(previous => ({ ...previous, pins: [...previous.pins.filter(item => item.entityId !== selected), pin] }))
+  }
+  const roomDevices = entities.filter(entity => entity.attributes.area_id === (selectedRoom?.areaId || roomId) && !entity.entity_id.startsWith('sensor.'))
 
   return <main className="app-shell" onPointerMove={() => setLastAction(Date.now())}>
-    <header className="topbar"><div className="brand"><div className="brand-mark"><House size={20}/></div><div><strong>habitat<span>.</span></strong><small>HOME OVERVIEW</small></div></div><div className="crumb"><span>HOME</span><ChevronRight size={13}/><b>{roomId ? selectedRoom?.name : currentFloor?.name || 'Whole house'}</b></div><div className="top-right"><div className="live"><i/> {demo ? 'DEMO MODE' : connection ? 'CONNECTED' : 'CONNECTING'}</div><div className="top-divider"/><div className="clock">{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}<span>{now.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}</span></div><button className="icon-button" onClick={() => setSettingsOpen(true)} aria-label="Settings"><Settings2 size={19}/></button></div></header>
-    <div className="main-layout"><aside className="nav-rail"><div className="rail-caption">YOUR HOME</div><button className={`nav-item ${floorId === 'all' ? 'active' : ''}`} onClick={() => chooseFloor('all')}><House size={19}/><span>Overview</span></button><div className="rail-caption levels">LEVELS <MoreHorizontal size={15}/></div>{layout.floors.map(f => <button key={f.id} className={`nav-item floor-nav ${floorId === f.id ? 'active' : ''}`} onClick={() => chooseFloor(f.id)}><span className="floor-dot">0{3-f.level}</span><span>{f.name.replace(' floor','')}</span><ChevronRight size={14}/></button>)}<div className="rail-line"/><button className="nav-item" onClick={() => setDrawer(!drawer)}><SlidersHorizontal size={18}/><span>Devices</span><span className="count">{entities.length}</span></button><div className="rail-bottom"><div className="weather-mini"><CloudSun size={18}/><span>{outside}°</span><small>OUTSIDE</small></div><button className="lock-button" onClick={() => admin ? setAdmin(false) : setPinOpen(true)} aria-label="Admin mode"><LockKeyhole size={16}/></button></div></aside>
-    <section className="workspace"><div className="scene-wrap"><HouseScene layout={layout} floorId={floorId} roomId={roomId} entities={entities} selectedEntity={selected} onRoom={updateRoom} onEntity={id => setSelected(selected === id ? null : id)} onDrop={(rid, point) => { if (admin && selected) setLayout({ ...layout, pins: [...layout.pins.filter(p => p.entityId !== selected), { entityId: selected, roomId: rid, x: point[0], y: point[1], z: point[2] }] }) }} admin={admin} modelUrls={modelUrls}/>
-      <div className="scene-heading"><div className="eyebrow"><span className="eyebrow-mark"/> {floorId === 'all' ? 'THE FULL PICTURE' : `LEVEL 0${3-(currentFloor?.level || 0)}`}</div><h1>{roomId ? selectedRoom?.name : floorId === 'all' ? 'Your home, at a glance.' : currentFloor?.name}</h1><p>{roomId ? 'A closer look at your room and its devices.' : 'A little more connected. A little more comfortable.'}</p></div>
-      <div className="scene-hint"><span className="hint-orbit">⟳</span> DRAG TO EXPLORE <span className="hint-dot"/> PINCH TO ZOOM</div>
-      <div className="scene-controls"><button onClick={() => { setRoomId(null); if(floorId !== 'all') chooseFloor('all') }}><House size={16}/></button><button onClick={() => { setRoomId(null); notify('View centered') }}><Plus size={17}/></button><button onClick={() => setRoomId(null)}><Minus size={17}/></button></div>
-      {admin && <div className="admin-ribbon"><Settings2 size={15}/> EDIT MODE <span>Tap an entity, then tap its destination room</span><button onClick={() => setDrawer(true)}>DEVICE LIST <ChevronRight size={13}/></button></div>}
-      {selectedEntity && <div className="entity-card"><button className="card-close" onClick={() => setSelected(null)}><X size={16}/></button><div className="entity-card-head"><div className={`entity-icon ${selectedEntity.state === 'on' ? 'on' : ''}`}>{selectedEntity.entity_id.startsWith('light.') ? <Lightbulb/> : selectedEntity.entity_id.startsWith('climate.') ? <Thermometer/> : <PanelsTopLeft/>}</div><div><small>{selectedEntity.entity_id.split('.')[0].toUpperCase()}</small><b>{selectedEntity.attributes.friendly_name || selectedEntity.entity_id}</b><span>{selectedEntity.state === 'on' ? 'On right now' : `Currently ${selectedEntity.state}`}</span></div></div>{selectedEntity.entity_id.startsWith('light.') && <><div className="setting-row"><span>Brightness</span><b>{Math.round((selectedEntity.attributes.brightness || 180) / 255 * 100)}%</b></div><input type="range" min="1" max="100" value={brightness} onChange={e => setBrightness(+e.target.value)}/><div className="color-swatches"><span/><span/><span/><span/><span/> <button>Color temperature <ChevronDown size={13}/></button></div></>}{selectedEntity.entity_id.startsWith('cover.') && <div className="cover-actions"><button onClick={() => notify('Cover opening')}>OPEN</button><button onClick={() => notify('Cover stopped')}>STOP</button><button onClick={() => notify('Cover closing')}>CLOSE</button></div>}{selectedEntity.entity_id.startsWith('climate.') && <div className="climate-setting"><button><Minus size={17}/></button><b>{selectedEntity.attributes.temperature || 20.5}°<small>SET TO</small></b><button><Plus size={17}/></button><span>HEAT <ChevronDown size={12}/></span></div>}<button className={`entity-action ${selectedEntity.state === 'on' ? 'action-on' : ''}`} onClick={() => device(selectedEntity)}><Power size={16}/>{selectedEntity.state === 'on' ? 'Turn off' : 'Turn on'}<span>›</span></button></div>}
-      {roomId && !selectedEntity && <div className="room-detail"><button onClick={() => setRoomId(null)}><ChevronLeft size={16}/> BACK TO FLOOR</button><span><Thermometer size={17}/>{selectedRoom?.temperature.toFixed(1)}°C</span></div>}
-      {drawer && <div className="device-drawer"><div className="drawer-head"><div><small>HOME ASSISTANT</small><h3>{roomId ? selectedRoom?.name : 'All devices'}</h3></div><button onClick={() => setDrawer(false)}><X size={18}/></button></div><div className="drawer-list">{(roomId ? roomDevices : entities.filter(e => !e.entity_id.startsWith('sensor.'))).map(e => { const placed = layout.pins.some(p => p.entityId === e.entity_id); return <button key={e.entity_id} className={`drawer-device ${selected === e.entity_id ? 'picked' : ''}`} onClick={() => { if (admin && roomId) assignPin(e.entity_id, layout.rooms.find(r => r.id === roomId)!); else setSelected(e.entity_id) }}><span className="drawer-device-icon">{e.entity_id.startsWith('light.') ? <Lightbulb size={17}/> : e.entity_id.startsWith('climate.') ? <Thermometer size={17}/> : <PanelsTopLeft size={17}/>}</span><span><b>{e.attributes.friendly_name || e.entity_id}</b><small>{e.entity_id}</small></span><i className={e.state === 'on' ? 'status-on' : ''}/>{admin && <em>{placed ? 'PLACED' : 'ADD'}</em>}</button>})}</div>{admin && <p className="drawer-help">Choose a device, then tap its room on the 3D model to place it.</p>}</div>}
-      <div className="bottom-status"><div className="status-group"><div className="status-icon"><Lightbulb size={17}/></div><div><span>LIGHTS ON</span><b>{onCount} <small>/ {entities.filter(e => e.entity_id.startsWith('light.')).length}</small></b></div></div><div className="status-divider"/><div className="status-group"><div className="status-icon temp"><Thermometer size={17}/></div><div><span>INDOOR AVG.</span><b>20.9<small>°C</small></b></div></div><div className="status-divider"/><div className="status-group"><div className="status-icon safe"><Shield size={17}/></div><div><span>SECURITY</span><b className="safe-text">All clear</b></div></div><button className="all-off" onClick={() => { if (!window.confirm('Turn off all lights in your home?')) return; if (connection) callHAService({ domain: 'light', service: 'turn_off', service_data: { entity_id: 'all' } }).then(() => notify('All lights turned off')).catch(() => notify('Could not turn off lights')); else { setEntities(prev => prev.map(e => e.entity_id.startsWith('light.') ? { ...e, state: 'off' } : e)); notify('All lights turned off') } }}><Power size={15}/> ALL LIGHTS OFF</button></div>
+    <header className="topbar"><div className="brand"><div className="brand-mark"><House size={20}/></div><div><strong>habitat<span>.</span></strong><small>HOME OVERVIEW</small></div></div><div className="crumb"><span>HOME</span><ChevronRight size={13}/><b>{selectedRoom?.name || 'Whole house'}</b></div><div className="top-right"><div className="live"><i className={connection ? 'connected' : ''}/> {connection ? 'CONNECTED' : 'CONNECTING'}</div><div className="top-divider"/><div className="clock">{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}<span>{now.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}</span></div></div></header>
+    <div className="main-layout"><aside className="nav-rail"><div className="rail-caption">YOUR HOME</div><button className={`nav-item ${!roomId ? 'active' : ''}`} onClick={() => { setRoomId(null); setSelected(null) }}><House size={19}/><span>Overview</span></button><div className="rail-caption levels">ROOMS</div><div className="room-nav-list">{layout.rooms.map((room, index) => <button key={room.id} className={`nav-item floor-nav ${roomId === room.id ? 'active' : ''}`} onClick={() => updateRoom(room.id)}><span className="floor-dot">{String(index + 1).padStart(2, '0')}</span><span>{room.name}</span><ChevronRight size={14}/></button>)}</div><div className="rail-line"/><button className="nav-item" onClick={() => setDrawer(!drawer)}><SlidersHorizontal size={18}/><span>Devices</span><span className="count">{entities.length}</span></button><div className="rail-bottom"><div className="weather-mini"><CloudSun size={18}/><span>{outside ? `${outside}°` : '—'}</span><small>OUTSIDE</small></div><button className="lock-button" onClick={() => admin ? setAdmin(false) : setPinOpen(true)} aria-label="Admin mode"><LockKeyhole size={16}/></button></div></aside>
+    <section className="workspace"><div className="scene-wrap"><HouseScene layout={layout} roomId={roomId} entities={entities} selectedEntity={selected} onRoom={updateRoom} onEntity={id => setSelected(selected === id ? null : id)} onDrop={placeSelectedPin} admin={admin} modelUrls={modelUrls}/>
+      <div className="scene-heading"><div className="eyebrow"><span className="eyebrow-mark"/> {roomId ? 'ROOM VIEW' : 'FULL HOUSE OVERVIEW'}</div><h1>{roomId ? selectedRoom?.name : 'Your home, at a glance.'}</h1><p>{roomId ? 'Room temperature and devices, all in one view.' : 'Choose a room to bring it into focus.'}</p></div>
+      <div className="scene-hint"><span className="hint-orbit">⟳</span> DRAG TO ROTATE <span className="hint-dot"/> TAP A ROOM TO FOCUS</div>
+      {roomId && <button className="overview-return" onClick={() => { setRoomId(null); setSelected(null) }}><House size={15}/> WHOLE HOUSE</button>}
+      {admin && <div className="admin-ribbon"><Settings2 size={15}/> EDIT MODE <span>Place devices only inside their assigned room</span><button onClick={() => setDrawer(true)}>DEVICE LIST <ChevronRight size={13}/></button></div>}
+      {selectedEntity && <div className="entity-card"><button className="card-close" onClick={() => setSelected(null)}><X size={16}/></button><div className="entity-card-head"><div className={`entity-icon ${selectedEntity.state === 'on' ? 'on' : ''}`}>{selectedEntity.entity_id.startsWith('light.') ? <Lightbulb/> : selectedEntity.entity_id.startsWith('climate.') ? <Thermometer/> : <PanelsTopLeft/>}</div><div><small>{selectedEntity.entity_id.split('.')[0].toUpperCase()}</small><b>{selectedEntity.attributes.friendly_name || selectedEntity.entity_id}</b><span>{selectedEntity.state === 'on' ? 'On right now' : `Currently ${selectedEntity.state}`}</span></div></div>{selectedEntity.entity_id.startsWith('light.') && <><div className="setting-row"><span>Brightness</span><b>{Math.round((selectedEntity.attributes.brightness || 180) / 255 * 100)}%</b></div><input type="range" min="1" max="100" value={brightness} onChange={e => setBrightness(+e.target.value)}/><div className="color-swatches"><span/><span/><span/><span/><span/> <button>Color temperature <ChevronDown size={13}/></button></div></>}{selectedEntity.entity_id.startsWith('cover.') && <div className="cover-actions"><button onClick={() => notify('Cover opening')}>OPEN</button><button onClick={() => notify('Cover stopped')}>STOP</button><button onClick={() => notify('Cover closing')}>CLOSE</button></div>}{selectedEntity.entity_id.startsWith('climate.') && <div className="climate-setting"><button><Minus size={17}/></button><b>{selectedEntity.attributes.temperature ?? '—'}°<small>SET TO</small></b><button><Plus size={17}/></button><span>HEAT <ChevronDown size={12}/></span></div>}<button className={`entity-action ${selectedEntity.state === 'on' ? 'action-on' : ''}`} onClick={() => device(selectedEntity)}><Power size={16}/>{selectedEntity.state === 'on' ? 'Turn off' : 'Turn on'}<span>›</span></button></div>}
+      {drawer && <div className="device-drawer"><div className="drawer-head"><div><small>HOME ASSISTANT</small><h3>{roomId ? selectedRoom?.name : 'All assigned devices'}</h3></div><button onClick={() => setDrawer(false)}><X size={18}/></button></div><div className="drawer-list">{(roomId ? roomDevices : entities.filter(e => Boolean(e.attributes.area_id) && !e.entity_id.startsWith('sensor.'))).map(e => { const placed = layout.pins.some(p => p.entityId === e.entity_id); return <button key={e.entity_id} className={`drawer-device ${selected === e.entity_id ? 'picked' : ''}`} onClick={() => { if (admin && roomId && selectedRoom) assignPin(e.entity_id, selectedRoom); else setSelected(e.entity_id) }}><span className="drawer-device-icon">{e.entity_id.startsWith('light.') ? <Lightbulb size={17}/> : e.entity_id.startsWith('climate.') ? <Thermometer size={17}/> : <PanelsTopLeft size={17}/>}</span><span><b>{e.attributes.friendly_name || e.entity_id}</b><small>{e.entity_id}</small></span><i className={e.state === 'on' ? 'status-on' : ''}/>{admin && <em>{placed ? 'PLACED' : 'ADD'}</em>}</button>})}</div>{admin && <p className="drawer-help">Choose a device in this room to add it, or drag its pin within the room boundaries.</p>}</div>}
+      <div className="bottom-status"><div className="status-group"><div className="status-icon"><Lightbulb size={17}/></div><div><span>LIGHTS ON</span><b>{onCount} <small>/ {entities.filter(e => e.entity_id.startsWith('light.')).length}</small></b></div></div><div className="status-divider"/><div className="status-group"><div className="status-icon temp"><Thermometer size={17}/></div><div><span>INDOOR AVG.</span><b>{layout.rooms.some(room => room.temperature != null) ? (layout.rooms.reduce((sum, room) => sum + (room.temperature || 0), 0) / layout.rooms.filter(room => room.temperature != null).length).toFixed(1) : '—'}<small>°C</small></b></div></div><div className="status-divider"/><div className="status-group"><div className="status-icon safe"><Shield size={17}/></div><div><span>SECURITY</span><b className="safe-text">{securityStatus}</b></div></div><button className="all-off" onClick={() => { if (!window.confirm('Turn off all lights in your home?')) return; if (connection) callHAService({ domain: 'light', service: 'turn_off', service_data: { entity_id: 'all' } }).then(() => notify('All lights turned off')).catch(() => notify('Could not turn off lights')); else notify('Home Assistant is not connected') }}><Power size={15}/> ALL LIGHTS OFF</button></div>
     </div></section></div>
-    {pinOpen && <div className="modal-backdrop"><div className="pin-modal"><button className="modal-close" onClick={() => { setPinOpen(false); setPin('') }}><X size={18}/></button><div className="modal-symbol"><LockKeyhole size={20}/></div><small>SECURE ACCESS</small><h2>Admin mode</h2><p>Enter your PIN to edit your home.</p><div className="pin-dots">{[0,1,2,3].map(i => <i key={i} className={pin.length > i ? 'filled' : ''}/>)}</div><div className="keypad">{['1','2','3','4','5','6','7','8','9','⌫','0','↵'].map(k => <button key={k} onClick={() => { const next = k === '⌫' ? pin.slice(0,-1) : k === '↵' ? pin : pin + k; setPin(next); if ((k === '↵' || next.length >= 4) && (next === '1234' || pin === '1234')) { setAdmin(true); setPinOpen(false); setPin(''); notify('Admin mode unlocked') } else if (next.length >= 4 && next !== '1234') { setPin(''); notify('Incorrect PIN') } }}>{k}</button>)}</div><small className="pin-note">DEFAULT PIN: 1234 · CHANGE IN SETTINGS</small></div></div>}
-    {settingsOpen && <div className="modal-backdrop"><div className="settings-modal"><button className="modal-close" onClick={() => setSettingsOpen(false)}><X size={18}/></button><div className="eyebrow"><span className="eyebrow-mark"/> PREFERENCES</div><h2>Make yourself at home.</h2><label className="switch-row"><span><b>Demo mode</b><small>Explore with sample rooms and devices</small></span><input type="checkbox" checked={demo} onChange={e => setDemo(e.target.checked)}/></label><div className="modal-actions"><button className="secondary-button" onClick={() => { setDemo(!demo); setSettingsOpen(false) }}>{demo ? 'Connect to Home Assistant' : 'Use demo mode'}</button><button className="primary-button" onClick={() => { setSettingsOpen(false); notify('Settings saved') }}>DONE <Check size={15}/></button></div><p className="settings-note">Home Assistant ingress signs you in automatically. This app uses a protected internal API proxy and does not store a personal access token.</p></div></div>}
-    {admin && <div className="admin-panel"><div className="admin-panel-head"><div className="admin-badge"><Settings2 size={15}/></div><div><b>Layout editor</b><span>Changes save to this tablet instantly</span></div><button onClick={() => setAdmin(false)}><X size={17}/></button></div><div className="admin-buttons"><button onClick={save}><Check size={15}/> SAVE TO HA</button><button onClick={exportLayout}><ArrowDown size={15}/> EXPORT JSON</button><label><Upload size={15}/> IMPORT JSON<input type="file" accept="application/json" onChange={e => importLayout(e.target.files?.[0])}/></label></div><div className="admin-buttons"><button onClick={copyYaml}><CircleHelp size={15}/> COPY HA YAML</button><label className="model-upload">+ ADD FLOOR MODEL<input type="file" accept=".glb,.gltf" onChange={e => { const f = e.target.files?.[0]; if (f && currentFloor) { const url = URL.createObjectURL(f); setModelUrls({ ...modelUrls, [currentFloor.id]: url }); setLayout({ ...layout, floors: layout.floors.map(x => x.id === currentFloor.id ? { ...x, model: f.name } : x) }); notify(`${f.name} loaded`) } }}/></label></div><div className="admin-tip"><span>TIP</span> Floor plan scans work best in meters. Tap a device, then place it on the model.</div></div>}
-    {idle && <div className="screensaver" onClick={() => setIdle(false)}><div className="screensaver-clock">{now.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit', hour12:false })}</div><div>{now.toLocaleDateString([], { weekday:'long', day:'numeric', month:'long' })}</div><div className="screensaver-weather"><CloudSun size={24}/> {outside}° <span>OUTSIDE</span><Thermometer size={22}/> 20.9° <span>INDOORS</span></div><small>TOUCH ANYWHERE TO WAKE</small></div>}
+    {pinOpen && <div className="modal-backdrop"><div className="pin-modal"><button className="modal-close" onClick={() => { setPinOpen(false); setPin('') }}><X size={18}/></button><div className="modal-symbol"><LockKeyhole size={20}/></div><small>SECURE ACCESS</small><h2>Admin mode</h2><p>Enter your PIN to edit your home.</p><div className="pin-dots">{[0,1,2,3].map(i => <i key={i} className={pin.length > i ? 'filled' : ''}/>)}</div><div className="keypad">{['1','2','3','4','5','6','7','8','9','⌫','0','↵'].map(k => <button key={k} onClick={() => { const next = k === '⌫' ? pin.slice(0,-1) : k === '↵' ? pin : pin + k; setPin(next); if ((k === '↵' || next.length >= 4) && (next === '1234' || pin === '1234')) { setAdmin(true); setPinOpen(false); setPin(''); notify('Admin mode unlocked') } else if (next.length >= 4 && next !== '1234') { setPin(''); notify('Incorrect PIN') } }}>{k}</button>)}</div><small className="pin-note">DEFAULT PIN: 1234 · CHANGE IN APP SOURCE</small></div></div>}
+    {admin && <div className="admin-panel"><div className="admin-panel-head"><div className="admin-badge"><Settings2 size={15}/></div><div><b>Layout editor</b><span>Changes save to this tablet instantly</span></div><button onClick={() => setAdmin(false)}><X size={17}/></button></div><div className="admin-buttons"><button onClick={save}><Check size={15}/> SAVE TO HA</button><button onClick={exportLayout}><ArrowDown size={15}/> EXPORT JSON</button><label><Upload size={15}/> IMPORT JSON<input type="file" accept="application/json" onChange={e => importLayout(e.target.files?.[0])}/></label></div><div className="admin-buttons"><button onClick={copyYaml}><CircleHelp size={15}/> COPY HA YAML</button><label className="model-upload">+ ADD FLOOR MODEL<input type="file" accept=".glb,.gltf" onChange={e => { const f = e.target.files?.[0]; if (f && currentFloor) { const url = URL.createObjectURL(f); setModelUrls({ ...modelUrls, [currentFloor.id]: url }); setLayout({ ...layout, floors: layout.floors.map(x => x.id === currentFloor.id ? { ...x, model: f.name } : x) }); notify(`${f.name} loaded`) } }}/></label></div><div className="admin-tip"><span>TIP</span> Scans are aligned to the selected room's floor. Device pins stay inside their assigned room.</div></div>}
+    {idle && <div className="screensaver" onClick={() => setIdle(false)}><div className="screensaver-clock">{now.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit', hour12:false })}</div><div>{now.toLocaleDateString([], { weekday:'long', day:'numeric', month:'long' })}</div><div className="screensaver-weather"><CloudSun size={24}/> {outside ? `${outside}°` : '—'} <span>OUTSIDE</span><Thermometer size={22}/> {layout.rooms.some(room => room.temperature != null) ? `${(layout.rooms.reduce((sum, room) => sum + (room.temperature || 0), 0) / layout.rooms.filter(room => room.temperature != null).length).toFixed(1)}°` : '—'} <span>INDOORS</span></div><small>TOUCH ANYWHERE TO WAKE</small></div>}
     {toast && <div className="toast"><Check size={16}/>{toast}</div>}
-    <div className="mode-chip" onClick={() => setDemo(!demo)}><span className={demo ? '' : 'connected-dot'}/>{demo ? 'DEMO' : 'LIVE'}</div>
   </main>
 }
 export default App

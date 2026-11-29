@@ -11,7 +11,7 @@ export async function loadLayout(): Promise<Layout | null> {
   try {
     const res = await fetch(layoutUrl())
     if (res.ok) { const data = await res.json(); if (data.attributes?.layout_data) { localStorage.setItem(KEY, JSON.stringify(data.attributes.layout_data)); return data.attributes.layout_data } }
-  } catch { /* Static demo and local cache work when the HA app proxy is unavailable. */ }
+  } catch { /* Local layout cache works when the HA app proxy is unavailable. */ }
   try {
     const cached = localStorage.getItem(KEY)
     if (cached) return JSON.parse(cached) as Layout

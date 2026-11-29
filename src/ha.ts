@@ -14,12 +14,18 @@ async function request<T>(name: string, init?: RequestInit): Promise<T> {
 
 export async function connectHA(onEntities: (entities: HAEntity[]) => void, onRegistry?: (registry: { floors: any[]; areas: any[]; devices: any[]; entities: any[] }) => void): Promise<HAConnection> {
   let active = true
+  const registry = await request<{ floors: any[]; areas: any[]; devices: any[]; entities: any[] }>('registry')
+  const deviceAreas = new Map(registry.devices.map(device => [device.id, device.area_id]))
+  const entityAreas = new Map(registry.entities.map(entry => [entry.entity_id, entry.area_id || deviceAreas.get(entry.device_id)]))
+  onRegistry?.(registry)
   const refreshStates = async () => {
     const states = await request<HAEntity[]>('states')
-    if (active) onEntities(states)
+    if (active) onEntities(states.map(entity => {
+      const areaId = entityAreas.get(entity.entity_id) || entity.attributes.area_id
+      return areaId ? { ...entity, attributes: { ...entity.attributes, area_id: areaId } } : entity
+    }))
   }
-  const [registry] = await Promise.all([request<{ floors: any[]; areas: any[]; devices: any[]; entities: any[] }>('registry'), refreshStates()])
-  if (active) onRegistry?.(registry)
+  await refreshStates()
   const timer = window.setInterval(() => { refreshStates().catch(error => console.warn('HA state refresh failed', error)) }, 3000)
   return { close: () => { active = false; window.clearInterval(timer) } }
 }

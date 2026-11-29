@@ -1,6 +1,6 @@
 # Habitat · Home
 
-A touch-first 3D Home Assistant dashboard, packaged as a Home Assistant ingress app. It appears in **Settings → Apps → Install app → Local apps** and opens inside the HA sidebar. Demo Mode is available before connecting to live entity data.
+A touch-first 3D Home Assistant dashboard, packaged as a Home Assistant ingress app. It appears in **Settings → Apps → Install app → Local apps** and opens inside the HA sidebar. It connects to the logged-in Home Assistant admin automatically and builds its room list from HA areas.
 
 ## Install through Settings → Apps
 
@@ -11,7 +11,11 @@ This install method requires Home Assistant OS or another Supervisor installatio
 3. In HA, open **Settings → Apps → Install app**. Open the top-right menu and choose **Check for updates**. The app should appear under **Local apps** as **Habitat 3D Kiosk**.
 4. Select it and choose **Install**. Supervisor builds the frontend and web server into an app container; this first build needs internet access to fetch npm and container packages.
 5. Start the app. Open **3D Kiosk** in the HA sidebar. It is served through HA ingress, so the dashboard detects the HA address automatically.
-6. In the dashboard settings, disable Demo Mode. Live entities, controls, and layout storage use the app's internal Home Assistant API proxy; there is no token to paste into the browser.
+6. Open the app. Live entities, controls, and layout storage use the app's internal Home Assistant API proxy; there is no token or demo toggle.
+
+The dashboard has two views: whole-house overview and a focused room. Select a room from the sidebar or house model; use **Whole House** to return. There are no manual zoom controls. The camera moves to a selected room automatically.
+
+Rooms come from Home Assistant areas. Device pins can only be placed inside the room matching the device's assigned HA area. Assign or move devices between areas in Home Assistant first; the editor will not let a pin cross into another room.
 
 The app uses Home Assistant's Core API proxy, which runs with administrator privileges. The server therefore accepts API requests only through ingress from a Home Assistant administrator, and it restricts control calls to the light, switch, input_boolean, cover, and climate services used by the dashboard. Keep the app installed from a trusted repository and do not expose its port outside ingress. Home Assistant documents this proxy as administrator-level access: [app-to-Core API](https://developers.home-assistant.io/docs/apps/guides/communication/).
 
@@ -27,13 +31,13 @@ npm run dev
 npm run build
 ```
 
-The build output is `dist/`. The Vite base is relative (`./`), including the bundled seed `layout.json` and user-selected 3D models. This is useful for a standalone static preview; it is not needed to install the Local app, which builds the frontend and serves it through the app container.
+The build output is `dist/`. The Vite base is relative (`./`), including the empty seed `layout.json` and user-selected 3D models. This is useful for a standalone UI preview; it is not needed to install the Local app, which builds the frontend and serves it through the app container.
 
 ## Standalone static deployment
 
 1. Copy the contents of `dist/` to `/config/www/3d-kiosk/` (create that directory first); copy your `.glb` files into a `models/` subdirectory if you want to serve them as static assets.
 2. Open `http://homeassistant.local:8123/local/3d-kiosk/index.html` (or your HA host) in Fully Kiosk Browser or an installed kiosk PWA.
-3. Open the gear menu and turn off Demo Mode. Live HA access is available when the dashboard runs through the Home Assistant app ingress proxy; a standalone static build supports Demo Mode only.
+3. Standalone static hosting only previews the UI; live entities and controls require the Home Assistant ingress app backend.
 4. Tap the lock in the left rail and enter the default PIN `1234`. Change the PIN in code before deploying for a shared or publicly reachable tablet.
 
 The layout is cached in local storage immediately, read from the `sensor.3d_kiosk_layout` state on startup when available, and seeded from `layout.json`. Admin mode includes JSON import/export, `.glb` upload, a Save to HA button, and a button to copy optional reboot-persistent HA YAML. The app mirrors saves to the optional `3d_kiosk_save_layout` webhook when configured.
