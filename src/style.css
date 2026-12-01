@@ -80,3 +80,36 @@
   .keypad button { height: 35px; }
   .pin-modal .pin-note { margin-top: 10px; }
 }
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .scene-wrap.admin-active .scene-heading { display: none; }
+  .nav-rail { width: 58px; padding: 8px 5px; }
+  .rail-caption, .room-nav-list, .rail-line, .nav-item > span { display: none; }
+  .nav-item { height: 42px; justify-content: center; padding: 0; }
+  .nav-item.active:before { left: -5px; }
+  .rail-bottom { padding: 8px 0 0; justify-content: center; }
+  .weather-mini { display: block; }
+  .weather-mini span, .weather-mini small { display: none; }
+  .scene-heading { top: 12px; left: 14px; }
+  .scene-heading h1 { font-size: clamp(20px, 3.2vw, 28px); margin: 8px 0 4px; }
+  .scene-heading p { max-width: 35ch; font-size: 11px; }
+  .overview-return { top: 10px; right: 12px; height: 34px; }
+  .bottom-status { left: 8px; right: 8px; bottom: 6px; height: 48px; padding: 0 7px; gap: 7px; }
+  .status-group { min-width: 78px; gap: 6px; }
+  .status-icon { width: 30px; height: 30px; }
+  .status-group > div + div span { font-size: 7px; letter-spacing: .4px; }
+  .status-group > div + div b { font-size: 11px; }
+  .status-divider { height: 25px; }
+  .all-off { height: 34px; padding: 0 8px; font-size: 8px; }
+  .room-detail { left: 12px; bottom: 60px; }
+  .scene-controls { right: 10px; bottom: 60px; }
+  .temp-badge { min-height: 28px; padding: 4px 7px; gap: 6px; font-size: 9px; }
+  .temp-badge b { font-size: 11px; }
+  .device-pin { width: 32px; height: 32px; }
+  .device-pin svg { width: 15px; height: 15px; }
+  .admin-panel { left: 66px; top: 8px; width: min(300px, calc(100% - 78px)); max-height: calc(100dvh - 64px); overflow-y: auto; padding: 12px; }
+  .admin-ribbon { left: 66px; right: 8px; top: 8px; height: 32px; transform: none; justify-content: center; }
+  .admin-ribbon span { display: none; }
+  .device-drawer { left: 66px; right: 8px; top: 8px; bottom: 58px; width: auto; }
+  .entity-card.drawer-side { left: 66px; right: 8px; top: auto; bottom: 64px; width: auto; transform: none; }
+}
