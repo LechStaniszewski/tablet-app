@@ -109,7 +109,14 @@ function HouseScene({ layout, roomId, floorId, entities, selectedEntity, onRoom,
   return <Canvas dpr={[1, 1.5]} frameloop="demand" camera={{ position: [12, 10, 13], fov: 35 }} gl={{ antialias: true, alpha: true }} onPointerMissed={() => {}}>
     <color attach="background" args={['#101719']} /><ambientLight intensity={1.15}/><directionalLight position={[6, 10, 4]} intensity={2.1} castShadow/><pointLight position={[-6, 6, -4]} intensity={1.3} color="#74d8bd"/>
     <Suspense fallback={null}>{shown.map(floor => <group key={floor.id} position={[0, floorHeight(floor, floors), 0]}>
-      {(modelUrls[floor.id] || (floor.model ? (floor.model.startsWith('.') || floor.model.startsWith('/') ? floor.model : `./models/${floor.model}`) : '')) ? <Model url={modelUrls[floor.id] || (floor.model!.startsWith('.') || floor.model!.startsWith('/') ? floor.model! : `./models/${floor.model}`)} scale={1} onClick={!selectedRoom && !floorId ? (event: any) => { event.stopPropagation(); onFloor(floor.id) } : undefined}/> : <>
+      {(modelUrls[floor.id] || (floor.model ? (floor.model.startsWith('.') || floor.model.startsWith('/') ? floor.model : `./models/${floor.model}`) : '')) ? <>
+        <Model url={modelUrls[floor.id] || (floor.model!.startsWith('.') || floor.model!.startsWith('/') ? floor.model! : `./models/${floor.model}`)} scale={1} onClick={!selectedRoom && !floorId ? (event: any) => { event.stopPropagation(); onFloor(floor.id) } : undefined}/>
+        {layout.rooms.filter(room => room.floorId === floor.id && (!selectedRoom || room.id === selectedRoom.id)).map(room => <group key={room.id} position={[room.x, .06, room.z]}>
+          <mesh {...roomPointerHandlers(room)}><boxGeometry args={[room.width, .025, room.depth]}/><meshBasicMaterial color={roomId === room.id ? '#51a38b' : '#8db7a5'} transparent opacity={.16} depthWrite={false} polygonOffset polygonOffsetFactor={-2}/></mesh>
+          <lineSegments position={[0, .08, 0]}><edgesGeometry args={[new THREE.BoxGeometry(room.width, .04, room.depth)]}/><lineBasicMaterial color={roomId === room.id ? '#9de1c8' : '#b4d7c6'} transparent opacity={.95} depthTest={false}/></lineSegments>
+          {!selectedRoom && <TempBadge room={room} onClick={() => { const sensor = roomTemperatureSensor(room, entities); sensor ? onEntity(sensor.entity_id) : onRoom(room.id) }}/>}
+        </group>)}
+      </> : <>
         <mesh position={selectedRoom ? [selectedRoom.x, -.08, selectedRoom.z] : [0, -.08, 0]} receiveShadow onClick={!selectedRoom && !floorId ? event => { event.stopPropagation(); onFloor(floor.id) } : undefined}><boxGeometry args={selectedRoom ? [selectedRoom.width + .3, .18, selectedRoom.depth + .3] : [9.7, .18, 7.2]}/><meshStandardMaterial color="#263438" roughness={.83}/></mesh>
         {layout.rooms.filter(r => r.floorId === floor.id && (!selectedRoom || r.id === selectedRoom.id)).map(room => <group key={room.id} position={[room.x, .045, room.z]}>
           <mesh {...roomPointerHandlers(room)}><boxGeometry args={[room.width, .08, room.depth]}/><meshStandardMaterial color={roomId === room.id ? '#284c48' : '#344448'} emissive={roomId === room.id ? '#103a33' : '#000000'} roughness={.58}/></mesh>
@@ -117,10 +124,6 @@ function HouseScene({ layout, roomId, floorId, entities, selectedEntity, onRoom,
           {!selectedRoom && <TempBadge room={room} onClick={() => { const sensor = roomTemperatureSensor(room, entities); sensor ? onEntity(sensor.entity_id) : onRoom(room.id) }}/>}
         </group>)}
       </>}
-      {(modelUrls[floor.id] || floor.model) && layout.rooms.filter(room => room.floorId === floor.id && (!selectedRoom || room.id === selectedRoom.id)).map(room => <group key={`room-hit-${room.id}`} position={[room.x, .05, room.z]}>
-        <mesh {...roomPointerHandlers(room)}><boxGeometry args={[room.width, .05, room.depth]}/><meshBasicMaterial transparent opacity={0} depthWrite={false}/></mesh>
-        {!selectedRoom && <TempBadge room={room} onClick={() => { const sensor = roomTemperatureSensor(room, entities); sensor ? onEntity(sensor.entity_id) : onRoom(room.id) }}/>}
-      </group>)}
       {layout.rooms.filter(room => room.floorId === floor.id && (!selectedRoom || room.id === selectedRoom.id)).flatMap(room => layout.pins.filter(pin => pin.roomId === room.id).map(pin => {
         const entity = entityMap.get(pin.entityId)
         const areaId = entity?.attributes.area_id
