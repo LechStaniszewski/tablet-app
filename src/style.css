@@ -14,6 +14,7 @@
 .screensaver{z-index:120}
 .entity-card-head>div:nth-child(2){flex:1;min-width:0}.entity-open-ha{flex:none;width:30px;height:30px;border:1px solid #3d514d;border-radius:8px;background:#202d2b;color:#a9ddc2;display:grid;place-items:center;cursor:pointer}.entity-open-ha:hover{background:#2b4038;color:#d6f0df}
 .entity-open-ha{transform:translateY(4px)}.climate-setting button{display:grid;place-items:center;padding:0}
+.admin-panel{z-index:75}
 
 /* Compact layouts for phones and small portrait kiosk screens. */
 @media (max-width: 700px) {
