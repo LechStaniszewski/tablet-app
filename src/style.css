@@ -69,4 +69,13 @@
   .bottom-status { height: 50px; bottom: 6px; }
   .room-detail { bottom: 64px; }
   .scene-controls { bottom: 64px; }
+  .modal-backdrop { place-items: start center; overflow-y: auto; padding: 8px; }
+  .pin-modal, .settings-modal { max-height: calc(100dvh - 16px); overflow-y: auto; padding: 16px 20px; }
+  .pin-modal .modal-symbol { width: 38px; height: 38px; margin-bottom: 8px; }
+  .pin-modal h2 { font-size: 20px; margin: 4px 0; }
+  .pin-modal p { font-size: 10px; }
+  .pin-dots { margin: 12px 0; }
+  .keypad { gap: 5px; }
+  .keypad button { height: 35px; }
+  .pin-modal .pin-note { margin-top: 10px; }
 }
