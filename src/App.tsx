@@ -37,15 +37,15 @@ function Pin3D({ entity, active, onClick }: { entity: HAEntity; active: boolean;
   return <Html position={[0, .45, 0]} center distanceFactor={10} zIndexRange={[60, 0]}><button aria-label={entity.attributes.friendly_name || entity.entity_id} className={`device-pin ${light ? 'lit' : ''} ${hot ? 'detected' : ''} ${active ? 'selected' : ''}`} onClick={onClick}>{entity.entity_id.startsWith('light.') ? <Lightbulb size={18}/> : entity.entity_id.startsWith('climate.') ? <Thermometer size={18}/> : entity.entity_id.startsWith('cover.') ? <PanelsTopLeft size={18}/> : <Activity size={18}/>}</button></Html>
 }
 function CameraTransition({ controls, room, floor, floors, rooms }: { controls: React.MutableRefObject<any>; room?: Room; floor?: Floor; floors: Floor[]; rooms: Room[] }) {
-  const roomGeometryKey = rooms.map(item => `${item.floorId}:${item.width}:${item.depth}`).join('|')
+  const roomGeometryKey = rooms.map(item => `${item.floorId}:${item.x}:${item.z}:${item.width}:${item.depth}`).join('|')
   const { width, height } = useThree(state => state.size)
   useEffect(() => {
-    if (!controls.current) return
+    if (!controls.current || width <= 0 || height <= 0) return
     // Keep the same overall composition on tablets and phones. The camera's
     // base framing was designed for a landscape viewport, so portrait screens
     // need a proportionally wider view of the house.
     const aspect = width / Math.max(height, 1)
-    const frameScale = Math.min(2.6, Math.max(.85, 1.65 / aspect))
+    const frameScale = Math.min(2.6, Math.max(1, 1.65 / aspect))
     const lookAt = (x: number, y: number, z: number, targetX: number, targetY: number, targetZ: number) => {
       controls.current.setLookAt(
         targetX + (x - targetX) * frameScale,
@@ -69,9 +69,42 @@ function CameraTransition({ controls, room, floor, floors, rooms }: { controls: 
       const floorY = floorHeight(floor, floors)
       lookAt(centerX + span * .85, floorY + span * .85, centerZ + span, centerX, floorY, centerZ)
     } else {
-      const heights = floors.map(item => floorHeight(item, floors))
-      const centerY = heights.length ? (Math.min(...heights) + Math.max(...heights)) / 2 : 0
-      lookAt(12, centerY + 8, 13, 0, centerY, 0)
+      const bounds = rooms.reduce((value, item) => {
+        const roomFloor = floors.find(candidate => candidate.id === item.floorId)
+        const y = roomFloor ? floorHeight(roomFloor, floors) : 0
+        value.minX = Math.min(value.minX, item.x - item.width / 2)
+        value.maxX = Math.max(value.maxX, item.x + item.width / 2)
+        value.minY = Math.min(value.minY, y)
+        value.maxY = Math.max(value.maxY, y)
+        value.minZ = Math.min(value.minZ, item.z - item.depth / 2)
+        value.maxZ = Math.max(value.maxZ, item.z + item.depth / 2)
+        return value
+      }, { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity, minZ: Infinity, maxZ: -Infinity })
+      if (rooms.length && floors.length) {
+        floors.forEach(item => {
+          const y = floorHeight(item, floors) + .45
+          bounds.minX = Math.min(bounds.minX, 4.1)
+          bounds.maxX = Math.max(bounds.maxX, 4.1)
+          bounds.minY = Math.min(bounds.minY, y)
+          bounds.maxY = Math.max(bounds.maxY, y)
+          bounds.minZ = Math.min(bounds.minZ, -2.9)
+          bounds.maxZ = Math.max(bounds.maxZ, -2.9)
+        })
+        const centerX = (bounds.minX + bounds.maxX) / 2
+        const centerY = (bounds.minY + bounds.maxY) / 2
+        const centerZ = (bounds.minZ + bounds.maxZ) / 2
+        const radius = Math.max(3, Math.hypot((bounds.maxX - bounds.minX) / 2, (bounds.maxY - bounds.minY) / 2, (bounds.maxZ - bounds.minZ) / 2))
+        const verticalHalfFov = THREE.MathUtils.degToRad(35 / 2)
+        const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * aspect)
+        const safeAreaScale = Math.min(1.5, height / Math.max(1, height - 170))
+        const fitDistance = radius / Math.sin(Math.min(verticalHalfFov, horizontalHalfFov)) * 1.18 * safeAreaScale
+        const directionLength = Math.hypot(12, 8, 13)
+        controls.current.setLookAt(centerX + 12 / directionLength * fitDistance, centerY + 8 / directionLength * fitDistance, centerZ + 13 / directionLength * fitDistance, centerX, centerY, centerZ, true)
+      } else {
+        const heights = floors.map(item => floorHeight(item, floors))
+        const centerY = heights.length ? (Math.min(...heights) + Math.max(...heights)) / 2 : 0
+        lookAt(12, centerY + 8, 13, 0, centerY, 0)
+      }
     }
   }, [controls, room?.id, room?.x, room?.z, floor?.id, floor?.level, floor?.spacing, roomGeometryKey, floors, width, height])
   return null
@@ -134,7 +167,7 @@ function HouseScene({ layout, roomId, floorId, entities, selectedEntity, onRoom,
       }))}
       {!selectedRoom && !floorId && <Html position={[4.1, .45, -2.9]} center distanceFactor={15} zIndexRange={[20,0]}><button className="floor-label floor-label-button" onClick={event => { event.stopPropagation(); onFloor(floor.id) }}>LEVEL {floor.level}<span>{floor.name}</span></button></Html>}
     </group>)}</Suspense>
-    {!selectedRoom && !floorId && <gridHelper args={[30, 30, '#324347', '#1d292c']} position={[0,-3.5,0]}/>}<CameraControls ref={controls} makeDefault smoothTime={.7} minPolarAngle={.2} maxPolarAngle={Math.PI/2.05} minDistance={5} maxDistance={30} truckSpeed={0} dollySpeed={0}/><CameraTransition controls={controls} room={selectedRoom} floor={selectedFloor} floors={floors} rooms={layout.rooms}/>
+    {!selectedRoom && !floorId && <gridHelper args={[30, 30, '#324347', '#1d292c']} position={[0,-3.5,0]}/>}<CameraControls ref={controls} makeDefault smoothTime={.7} minPolarAngle={.2} maxPolarAngle={Math.PI/2.05} minDistance={5} maxDistance={100} truckSpeed={0} dollySpeed={0}/><CameraTransition controls={controls} room={selectedRoom} floor={selectedFloor} floors={floors} rooms={layout.rooms}/>
   </Canvas>
 }
 
