@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { Canvas } from '@react-three/fiber'
+import { Canvas, useThree } from '@react-three/fiber'
 import { CameraControls, Html, useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { Activity, ArrowDown, Check, ChevronDown, ChevronRight, CircleHelp, CloudSun, ExternalLink, House, Lightbulb, LockKeyhole, Minus, PanelsTopLeft, Plus, Power, Settings2, Shield, SlidersHorizontal, Thermometer, Upload, X } from 'lucide-react'
@@ -38,11 +38,25 @@ function Pin3D({ entity, active, onClick }: { entity: HAEntity; active: boolean;
 }
 function CameraTransition({ controls, room, floor, floors, rooms }: { controls: React.MutableRefObject<any>; room?: Room; floor?: Floor; floors: Floor[]; rooms: Room[] }) {
   const roomGeometryKey = rooms.map(item => `${item.floorId}:${item.width}:${item.depth}`).join('|')
+  const { width, height } = useThree(state => state.size)
   useEffect(() => {
     if (!controls.current) return
+    // Keep the same overall composition on tablets and phones. The camera's
+    // base framing was designed for a landscape viewport, so portrait screens
+    // need a proportionally wider view of the house.
+    const aspect = width / Math.max(height, 1)
+    const frameScale = Math.min(2.6, Math.max(.85, 1.65 / aspect))
+    const lookAt = (x: number, y: number, z: number, targetX: number, targetY: number, targetZ: number) => {
+      controls.current.setLookAt(
+        targetX + (x - targetX) * frameScale,
+        targetY + (y - targetY) * frameScale,
+        targetZ + (z - targetZ) * frameScale,
+        targetX, targetY, targetZ, true,
+      )
+    }
     if (room) {
       const floorY = floor ? floorHeight(floor, floors) : 0
-      controls.current.setLookAt(room.x + 4.5, floorY + 6, room.z + 5, room.x, floorY, room.z, true)
+      lookAt(room.x + 4.5, floorY + 6, room.z + 5, room.x, floorY, room.z)
     } else if (floor) {
       const floorRooms = rooms.filter(item => item.floorId === floor.id)
       const minX = Math.min(0, ...floorRooms.map(item => item.x - item.width / 2))
@@ -53,13 +67,13 @@ function CameraTransition({ controls, room, floor, floors, rooms }: { controls: 
       const centerZ = (minZ + maxZ) / 2
       const span = Math.max(maxX - minX, maxZ - minZ, 7)
       const floorY = floorHeight(floor, floors)
-      controls.current.setLookAt(centerX + span * .85, floorY + span * .85, centerZ + span, centerX, floorY, centerZ, true)
+      lookAt(centerX + span * .85, floorY + span * .85, centerZ + span, centerX, floorY, centerZ)
     } else {
       const heights = floors.map(item => floorHeight(item, floors))
       const centerY = heights.length ? (Math.min(...heights) + Math.max(...heights)) / 2 : 0
-      controls.current.setLookAt(12, centerY + 8, 13, 0, centerY, 0, true)
+      lookAt(12, centerY + 8, 13, 0, centerY, 0)
     }
-  }, [controls, room?.id, room?.x, room?.z, floor?.id, floor?.level, floor?.spacing, roomGeometryKey, floors])
+  }, [controls, room?.id, room?.x, room?.z, floor?.id, floor?.level, floor?.spacing, roomGeometryKey, floors, width, height])
   return null
 }
 

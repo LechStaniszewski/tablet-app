@@ -14,3 +14,59 @@
 .screensaver{z-index:120}
 .entity-card-head>div:nth-child(2){flex:1;min-width:0}.entity-open-ha{flex:none;width:30px;height:30px;border:1px solid #3d514d;border-radius:8px;background:#202d2b;color:#a9ddc2;display:grid;place-items:center;cursor:pointer}.entity-open-ha:hover{background:#2b4038;color:#d6f0df}
 .entity-open-ha{transform:translateY(4px)}.climate-setting button{display:grid;place-items:center;padding:0}
+
+/* Compact layouts for phones and small portrait kiosk screens. */
+@media (max-width: 700px) {
+  .app-shell { min-height: 0; }
+  .topbar { height: 58px; padding: 0 12px; gap: 10px; }
+  .brand { min-width: 0; gap: 8px; }
+  .brand-mark { width: 32px; height: 32px; }
+  .brand strong { font-size: 17px; }
+  .brand small, .crumb { display: none; }
+  .top-right { gap: 10px; }
+  .clock { font-size: 14px; }
+  .clock span { font-size: 8px; }
+  .main-layout { height: calc(100% - 58px); }
+  .nav-rail { width: 58px; padding: 10px 5px; }
+  .rail-caption, .nav-item > span:not(.floor-dot), .floor-nav > svg,
+  .rail-line, .weather-mini span, .weather-mini small { display: none; }
+  .nav-item { height: 42px; justify-content: center; padding: 0; gap: 0; }
+  .floor-nav { padding: 0; }
+  .floor-dot { height: 27px; width: 27px; }
+  .room-nav-list { max-height: 30vh; overflow-y: auto; }
+  .rail-bottom { padding: 8px 0 0; justify-content: center; }
+  .weather-mini { display: none; }
+  .lock-button { width: 38px; height: 38px; }
+  .scene-heading { top: 18px; left: 16px; max-width: calc(100% - 32px); }
+  .scene-heading h1 { font-size: clamp(22px, 6vw, 36px); }
+  .scene-heading p { max-width: 34ch; font-size: 12px; }
+  .scene-hint { display: none; }
+  .overview-return { top: 16px; right: 12px; height: 36px; padding: 0 9px; }
+  .mode-chip { top: 62px; right: 12px; }
+  .bottom-status { left: 8px; right: 8px; bottom: 8px; height: 58px; padding: 0 8px; gap: 8px; overflow-x: auto; }
+  .status-group { min-width: 88px; gap: 7px; flex: none; }
+  .status-icon { height: 31px; width: 31px; }
+  .status-group > div + div span { font-size: 7px; letter-spacing: .5px; }
+  .status-group > div + div b { font-size: 12px; }
+  .status-divider { height: 25px; flex: none; }
+  .all-off { height: 36px; padding: 0 9px; font-size: 8px; flex: none; }
+  .room-detail { left: 14px; bottom: 76px; gap: 10px; }
+  .scene-controls { right: 10px; bottom: 76px; }
+  .entity-card { left: 50%; right: auto; top: 50%; width: min(290px, calc(100% - 76px)); transform: translate(-50%, -50%); padding: 15px; }
+  .device-drawer { left: 66px; right: 8px; top: 8px; bottom: 74px; width: auto; }
+  .entity-card.drawer-side { left: 66px; right: 8px; top: auto; bottom: 82px; width: auto; transform: none; }
+  .admin-panel { left: 66px; top: 60px; width: min(325px, calc(100% - 76px)); }
+  .admin-ribbon { left: 66px; right: 8px; transform: none; width: auto; justify-content: center; }
+  .admin-ribbon span { display: none; }
+  .pin-modal, .settings-modal { width: min(480px, calc(100vw - 84px)); max-height: calc(100dvh - 24px); overflow-y: auto; padding: 22px; }
+}
+
+@media (max-height: 560px) {
+  .app-shell { min-height: 0; }
+  .topbar { height: 48px; }
+  .main-layout { height: calc(100% - 48px); }
+  .nav-rail { padding-top: 6px; padding-bottom: 6px; }
+  .bottom-status { height: 50px; bottom: 6px; }
+  .room-detail { bottom: 64px; }
+  .scene-controls { bottom: 64px; }
+}
