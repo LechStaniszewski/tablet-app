@@ -93,13 +93,25 @@ function CameraTransition({ controls, room, floor, floors, rooms }: { controls: 
         const centerX = (bounds.minX + bounds.maxX) / 2
         const centerY = (bounds.minY + bounds.maxY) / 2
         const centerZ = (bounds.minZ + bounds.maxZ) / 2
-        const radius = Math.max(3, Math.hypot((bounds.maxX - bounds.minX) / 2, (bounds.maxY - bounds.minY) / 2, (bounds.maxZ - bounds.minZ) / 2))
         const verticalHalfFov = THREE.MathUtils.degToRad(35 / 2)
         const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * aspect)
-        const safeAreaScale = Math.min(1.5, height / Math.max(1, height - 170))
-        const fitDistance = radius / Math.sin(Math.min(verticalHalfFov, horizontalHalfFov)) * 1.18 * safeAreaScale
         const directionLength = Math.hypot(12, 8, 13)
-        controls.current.setLookAt(centerX + 12 / directionLength * fitDistance, centerY + 8 / directionLength * fitDistance, centerZ + 13 / directionLength * fitDistance, centerX, centerY, centerZ, true)
+        const direction = new THREE.Vector3(12 / directionLength, 8 / directionLength, 13 / directionLength)
+        const cameraRight = new THREE.Vector3(direction.z, 0, -direction.x).normalize()
+        const cameraForward = direction.clone().negate()
+        const cameraUp = new THREE.Vector3().crossVectors(cameraRight, cameraForward).normalize()
+        let fitDistance = 3
+        for (const x of [bounds.minX, bounds.maxX]) for (const y of [bounds.minY, bounds.maxY]) for (const z of [bounds.minZ, bounds.maxZ]) {
+          const offset = new THREE.Vector3(x - centerX, y - centerY, z - centerZ)
+          const depth = offset.dot(direction)
+          fitDistance = Math.max(
+            fitDistance,
+            depth + Math.abs(offset.dot(cameraRight)) / Math.tan(horizontalHalfFov),
+            depth + Math.abs(offset.dot(cameraUp)) / Math.tan(verticalHalfFov),
+          )
+        }
+        fitDistance *= 1.12
+        controls.current.setLookAt(centerX + direction.x * fitDistance, centerY + direction.y * fitDistance, centerZ + direction.z * fitDistance, centerX, centerY, centerZ, true)
       } else {
         const heights = floors.map(item => floorHeight(item, floors))
         const centerY = heights.length ? (Math.min(...heights) + Math.max(...heights)) / 2 : 0
