@@ -110,7 +110,8 @@ function CameraTransition({ controls, room, floor, floors, rooms }: { controls: 
             depth + Math.abs(offset.dot(cameraUp)) / Math.tan(verticalHalfFov),
           )
         }
-        fitDistance *= 1.12
+        // Keep only a small edge margin so the house uses most of the canvas.
+        fitDistance *= 1.04
         controls.current.setLookAt(centerX + direction.x * fitDistance, centerY + direction.y * fitDistance, centerZ + direction.z * fitDistance, centerX, centerY, centerZ, true)
       } else {
         const heights = floors.map(item => floorHeight(item, floors))
