@@ -212,6 +212,7 @@ function App() {
   const [pinOpen, setPinOpen] = useState(false)
   const [pin, setPin] = useState('')
   const [toast, setToast] = useState('')
+  const toastTimeout = useRef<number | null>(null)
   const [lastAction, setLastAction] = useState(Date.now())
   const [idle, setIdle] = useState(false)
   const [modelUrls, setModelUrls] = useState<Record<string, string>>({})
@@ -230,9 +231,21 @@ function App() {
   const alarm = entities.find(e => e.entity_id.startsWith('alarm_control_panel.'))
   const securityStatus = !alarm ? '—' : alarm.state === 'disarmed' ? 'All clear' : alarm.state.replace(/_/g, ' ')
 
+  function notify(text: string, duration = 2800) {
+    if (toastTimeout.current !== null) window.clearTimeout(toastTimeout.current)
+    setToast(text)
+    toastTimeout.current = window.setTimeout(() => {
+      setToast('')
+      toastTimeout.current = null
+    }, duration)
+  }
+
+  useEffect(() => () => {
+    if (toastTimeout.current !== null) window.clearTimeout(toastTimeout.current)
+  }, [])
   useEffect(() => { let alive = true; loadLayout().then(data => { if (alive && data) setLayout(data) }); return () => { alive = false } }, [])
   useEffect(() => { const clock = setInterval(() => setNow(new Date()), 15000); return () => clearInterval(clock) }, [])
-  useEffect(() => { if (!admin) return; const timer = setInterval(() => { if (Date.now() - lastAction > 120000) { setAdmin(false); setToast('Admin mode locked') } }, 5000); return () => clearInterval(timer) }, [admin, lastAction])
+  useEffect(() => { if (!admin) return; const timer = setInterval(() => { if (Date.now() - lastAction > 120000) { setAdmin(false); notify('Admin mode locked', 10000) } }, 5000); return () => clearInterval(timer) }, [admin, lastAction])
   useEffect(() => { const fn = () => { setLastAction(Date.now()); setIdle(false) }; window.addEventListener('pointerdown', fn, { passive: true }); window.addEventListener('keydown', fn); const idleTimer = setInterval(() => { if (Date.now() - lastAction > 300000) setIdle(true) }, 5000); return () => { window.removeEventListener('pointerdown', fn); window.removeEventListener('keydown', fn); clearInterval(idleTimer) } }, [lastAction])
   useEffect(() => { document.oncontextmenu = () => false; const prevent = (e: TouchEvent) => { if (e.touches.length > 1) e.preventDefault() }; document.addEventListener('touchmove', prevent, { passive: false }); return () => { document.oncontextmenu = null; document.removeEventListener('touchmove', prevent) } }, [])
   useEffect(() => { let active = true; let liveConnection: HAConnection | null = null; connectHA(setEntities, registry => {
@@ -260,7 +273,6 @@ function App() {
       return { ...room, temperature: sensor ? Number(sensor.state) : null }
     }) }))
   }, [entities])
-  const notify = (text: string) => { setToast(text); window.setTimeout(() => setToast(''), 2800) }
   const save = async () => {
     const validPins = layout.pins.flatMap(pin => {
       const entity = entities.find(item => item.entity_id === pin.entityId)
