@@ -21,6 +21,12 @@ The app uses Home Assistant's Core API proxy, which runs with administrator priv
 
 You can also add this published repository directly in **Settings → Apps → Install app → ⋮ → Repositories** using `https://github.com/LechStaniszewski/tablet-app`. The root `repository.yaml` tells Supervisor this Git repository contains a Home Assistant app.
 
+## Updating the app
+
+For an app installed from the GitHub repository, after a new version is pushed, open **Settings → Apps → Install app → ⋮ → Check for updates**, then open Habitat 3D Kiosk and choose **Update**. The app version in `config.yaml` must increase for Supervisor to offer an update; Supervisor rebuilds the app image during the update.
+
+For a **Local apps** install, GitHub changes do not sync to Home Assistant. Copy the updated project files into `/addons/local_apps/habitat_3d_kiosk/`, then check for updates and rebuild/update the local app. If you deployed the standalone `dist/` build instead, copy the new build files to `/config/www/3d-kiosk/` and refresh the browser.
+
 ## Optional standalone build
 
 Requires Node.js 20 or newer.
