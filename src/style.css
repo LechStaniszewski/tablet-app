@@ -16,6 +16,173 @@
 .entity-open-ha{transform:translateY(4px)}.climate-setting button{display:grid;place-items:center;padding:0}
 .admin-panel{z-index:75}
 
+/* Brighter accents and roomier touch targets for the shared tablet layout. */
+:root {
+  --mint: #a8f0d1;
+  --bg: #10171d;
+  --panel: #18232b;
+  --line: #30414a;
+  --muted: #9aa9ad;
+}
+
+.app-shell {
+  background:
+    radial-gradient(ellipse at 82% 18%, #26384b 0, transparent 38%),
+    radial-gradient(ellipse at 31% 83%, #193c3b 0, transparent 44%),
+    #10171d;
+}
+
+.topbar {
+  background: linear-gradient(105deg, #17242c, #172124 62%, #202632);
+  border-bottom-color: #35474c;
+}
+
+.brand-mark {
+  color: #17241f;
+  border-color: #b6e9c9;
+  background: linear-gradient(145deg, #b4f0d3, #f3cb86);
+  box-shadow: 0 5px 18px #98dbbd30;
+}
+
+.brand strong span { color: #f0c77e; }
+.nav-rail { background: linear-gradient(180deg, #172228, #151e23); }
+.nav-item:hover, .nav-item.active { background: linear-gradient(100deg, #24453e, #27384a); color: #e2ffed; }
+.nav-item.active:before { background: #f2c77f; box-shadow: 0 0 12px #f2c77f80; }
+.floor-nav:nth-child(6n + 1) .floor-dot { color: #9be4dc; border-color: #497e7b; background: #21403f; }
+.floor-nav:nth-child(6n + 2) .floor-dot { color: #d3baff; border-color: #716394; background: #342f4b; }
+.floor-nav:nth-child(6n + 3) .floor-dot { color: #ffd092; border-color: #896c46; background: #403627; }
+.floor-nav:nth-child(6n + 4) .floor-dot { color: #a8c8ff; border-color: #5576a1; background: #26364c; }
+.floor-nav:nth-child(6n + 5) .floor-dot { color: #ffa997; border-color: #926154; background: #442f2c; }
+.floor-nav:nth-child(6n) .floor-dot { color: #b0e8a7; border-color: #57774e; background: #2b3c2b; }
+
+.workspace {
+  background:
+    radial-gradient(ellipse at 68% 28%, #26364a 0, transparent 34%),
+    radial-gradient(ellipse at 44% 76%, #1a3b39 0, transparent 40%),
+    #111a20;
+}
+
+.scene-heading h1 { color: #f3f5ef; }
+.eyebrow-mark { background: #f2c77f; box-shadow: 0 0 12px #f2c77f; }
+.temp-badge {
+  border-color: #589186;
+  background: linear-gradient(135deg, #1a3938ed, #243346ed);
+  color: #e1f4e8;
+}
+.temp-badge b { color: #aef1cf; }
+.temp-badge.cool b { color: #98dcf3; }
+.temp-badge.warm b { color: #ffd08b; }
+.device-pin {
+  border-color: #79b99d;
+  background: linear-gradient(145deg, #214b42, #263d54);
+  color: #baf5d5;
+  box-shadow: 0 0 0 5px #55d3aa20, 0 6px 20px #0008;
+}
+.device-pin.lit {
+  color: #ffe0a0;
+  background: linear-gradient(145deg, #68502d, #67453c);
+  border-color: #f3c477;
+  box-shadow: 0 0 24px #f4b86070, 0 0 0 6px #e2aa3820;
+}
+
+.bottom-status {
+  border-color: #455660;
+  background: linear-gradient(110deg, #1c2a31f5, #202a35f5);
+  box-shadow: 0 14px 42px #0005, 0 0 24px #80cfb310;
+}
+.status-icon { background: #4a3c2b; color: #ffd187; }
+.status-icon.temp { background: #263f50; color: #a4e1f2; }
+.status-icon.safe { background: #244b3e; color: #a7efc4; }
+.all-off { border-color: #a46157; background: linear-gradient(120deg, #512e30, #49313a); color: #ffc0ad; }
+.entity-card, .device-drawer, .admin-panel {
+  background: linear-gradient(145deg, #1e2d35f7, #202830f7);
+  border-color: #50636a;
+}
+.drawer-device-icon { background: #294239; color: #aef1cf; }
+.drawer-device.picked { background: #304b46; }
+.overview-return, .scene-controls button {
+  border-color: #536f70;
+  background: #1d3335ed;
+  color: #d1f2dc;
+}
+
+@media (min-width: 701px) and (max-width: 1100px) {
+  .topbar { height: 68px; padding: 0 22px; gap: 20px; }
+  .main-layout { height: calc(100% - 68px); }
+  .nav-rail { width: 188px; padding: 22px 11px 16px; }
+  .scene-heading { top: 28px; left: 28px; }
+  .scene-heading h1 { font-size: clamp(26px, 3vw, 35px); }
+  .scene-hint { right: 24px; top: 32px; }
+  .bottom-status { left: 16px; right: 16px; bottom: 16px; gap: 10px; padding: 0 12px; }
+  .status-group { min-width: 0; flex: 1; gap: 8px; }
+  .status-icon { width: 34px; height: 34px; flex: none; }
+  .status-divider { height: 28px; }
+  .all-off { height: 40px; padding: 0 10px; }
+  .device-drawer { right: 12px; }
+}
+
+@media (orientation: portrait) and (min-width: 701px) {
+  .topbar { height: 64px; }
+  .main-layout { height: calc(100% - 64px); }
+  .nav-rail { width: 172px; }
+  .scene-heading { top: 24px; left: 22px; }
+  .scene-heading h1 { max-width: 18ch; font-size: clamp(25px, 3.8vw, 34px); }
+  .scene-heading p { max-width: 34ch; font-size: 12px; }
+  .scene-hint { display: none; }
+  .bottom-status {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    min-height: 68px;
+    height: auto;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+  .status-group { gap: 7px; }
+  .status-group > div + div span { font-size: 7px; letter-spacing: .6px; }
+  .status-group > div + div b { font-size: 13px; }
+  .status-divider { display: none; }
+  .all-off { height: 38px; padding: 0 8px; font-size: 8px; }
+  .admin-panel { left: 14px; top: 14px; width: min(325px, calc(100% - 28px)); }
+  .admin-ribbon { left: 14px; right: 14px; transform: none; justify-content: center; }
+  .device-drawer { left: 14px; right: 14px; top: 14px; bottom: 94px; width: auto; }
+  .entity-card { right: 14px; width: min(290px, calc(100% - 28px)); }
+  .entity-card.drawer-side { left: 14px; right: 14px; bottom: 104px; width: auto; }
+}
+
+@media (orientation: landscape) and (min-width: 701px) and (max-width: 1920px) and (min-height: 501px) {
+  .topbar { height: 66px; padding: 0 24px; gap: 24px; }
+  .main-layout { height: calc(100% - 66px); }
+  .nav-rail { width: 184px; padding: 20px 11px 16px; }
+  .nav-item { min-height: 48px; }
+  .floor-nav { height: 48px; }
+  .room-nav-list { max-height: 30vh; }
+  .scene-heading { top: 28px; left: 30px; }
+  .scene-heading h1 { font-size: clamp(30px, 2.4vw, 40px); }
+  .scene-hint { top: 32px; right: 28px; }
+  .bottom-status {
+    left: 50%;
+    right: auto;
+    bottom: 16px;
+    width: min(1080px, calc(100% - 36px));
+    height: 72px;
+    padding: 0 18px;
+    gap: 16px;
+    transform: translateX(-50%);
+  }
+  .status-group { min-width: 0; flex: 1; gap: 10px; }
+  .status-icon { width: 40px; height: 40px; flex: none; }
+  .all-off { min-height: 44px; }
+  .scene-controls { right: 24px; bottom: 106px; }
+  .scene-controls button, .overview-return, .lock-button { min-width: 44px; min-height: 44px; }
+  .temp-badge { min-height: 44px; }
+  .device-pin { width: 48px; height: 48px; }
+  .device-drawer { top: 16px; bottom: 104px; }
+  .entity-card { right: 20px; }
+  .admin-panel { left: 198px; top: 78px; }
+  .toast { bottom: 104px; }
+}
+
 /* Compact layouts for phones and small portrait kiosk screens. */
 @media (max-width: 700px) {
   .app-shell { width: 108.7vw; height: 108.7dvh; min-height: 0; transform: scale(.92); transform-origin: top left; }

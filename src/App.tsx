@@ -8,6 +8,8 @@ import { callHAService, connectHA, toggleEntity, type HAConnection } from './ha'
 import { loadLayout, saveLayout } from './storage'
 import type { Floor, HAEntity, Layout, Room } from './types'
 
+const roomPalette = ['#437c84', '#675f91', '#4e806d', '#a16e52', '#52749b', '#8a6380']
+
 function Model({ url, ...props }: { url: string; [key: string]: any }) { const { scene } = useGLTF(url, true); return <primitive object={scene} {...props} /> }
 function availableTemperature(value: unknown): boolean {
   if (value === null || value === undefined || String(value).trim() === '') return false
@@ -162,15 +164,15 @@ function HouseScene({ layout, roomId, floorId, entities, selectedEntity, onRoom,
       {(modelUrls[floor.id] || (floor.model ? (floor.model.startsWith('.') || floor.model.startsWith('/') ? floor.model : `./models/${floor.model}`) : '')) ? <>
         <Model url={modelUrls[floor.id] || (floor.model!.startsWith('.') || floor.model!.startsWith('/') ? floor.model! : `./models/${floor.model}`)} scale={1} onClick={!selectedRoom && !floorId ? (event: any) => { event.stopPropagation(); onFloor(floor.id) } : undefined}/>
         {layout.rooms.filter(room => room.floorId === floor.id && (!selectedRoom || room.id === selectedRoom.id)).map(room => <group key={room.id} position={[room.x, .06, room.z]}>
-          <mesh {...roomPointerHandlers(room)}><boxGeometry args={[room.width, .025, room.depth]}/><meshBasicMaterial color={roomId === room.id ? '#51a38b' : '#8db7a5'} transparent opacity={.16} depthWrite={false} polygonOffset polygonOffsetFactor={-2}/></mesh>
-          <lineSegments position={[0, .08, 0]}><edgesGeometry args={[new THREE.BoxGeometry(room.width, .04, room.depth)]}/><lineBasicMaterial color={roomId === room.id ? '#9de1c8' : '#b4d7c6'} transparent opacity={.95} depthTest={false}/></lineSegments>
+          <mesh {...roomPointerHandlers(room)}><boxGeometry args={[room.width, .025, room.depth]}/><meshBasicMaterial color={roomId === room.id ? '#51a38b' : roomPalette[layout.rooms.findIndex(item => item.id === room.id) % roomPalette.length]} transparent opacity={.2} depthWrite={false} polygonOffset polygonOffsetFactor={-2}/></mesh>
+          <lineSegments position={[0, .08, 0]}><edgesGeometry args={[new THREE.BoxGeometry(room.width, .04, room.depth)]}/><lineBasicMaterial color={roomId === room.id ? '#a7f2ce' : roomPalette[layout.rooms.findIndex(item => item.id === room.id) % roomPalette.length]} transparent opacity={.95} depthTest={false}/></lineSegments>
           {!selectedRoom && <TempBadge room={room} onClick={() => { const sensor = roomTemperatureSensor(room, entities); sensor ? onEntity(sensor.entity_id) : onRoom(room.id) }}/>}
         </group>)}
       </> : <>
         <mesh position={selectedRoom ? [selectedRoom.x, -.08, selectedRoom.z] : [0, -.08, 0]} receiveShadow onClick={!selectedRoom && !floorId ? event => { event.stopPropagation(); onFloor(floor.id) } : undefined}><boxGeometry args={selectedRoom ? [selectedRoom.width + .3, .18, selectedRoom.depth + .3] : [9.7, .18, 7.2]}/><meshStandardMaterial color="#263438" roughness={.83}/></mesh>
         {layout.rooms.filter(r => r.floorId === floor.id && (!selectedRoom || r.id === selectedRoom.id)).map(room => <group key={room.id} position={[room.x, .045, room.z]}>
-          <mesh {...roomPointerHandlers(room)}><boxGeometry args={[room.width, .08, room.depth]}/><meshStandardMaterial color={roomId === room.id ? '#284c48' : '#344448'} emissive={roomId === room.id ? '#103a33' : '#000000'} roughness={.58}/></mesh>
-          <lineSegments position={[0, .1, 0]}><edgesGeometry args={[new THREE.BoxGeometry(room.width, .15, room.depth)]}/><lineBasicMaterial color="#51736c" transparent opacity={.7}/></lineSegments>
+          <mesh {...roomPointerHandlers(room)}><boxGeometry args={[room.width, .08, room.depth]}/><meshStandardMaterial color={roomId === room.id ? '#397b68' : roomPalette[layout.rooms.findIndex(item => item.id === room.id) % roomPalette.length]} emissive={roomId === room.id ? '#165341' : '#101923'} roughness={.58}/></mesh>
+          <lineSegments position={[0, .1, 0]}><edgesGeometry args={[new THREE.BoxGeometry(room.width, .15, room.depth)]}/><lineBasicMaterial color={roomId === room.id ? '#a7f2ce' : roomPalette[layout.rooms.findIndex(item => item.id === room.id) % roomPalette.length]} transparent opacity={.85}/></lineSegments>
           {!selectedRoom && <TempBadge room={room} onClick={() => { const sensor = roomTemperatureSensor(room, entities); sensor ? onEntity(sensor.entity_id) : onRoom(room.id) }}/>}
         </group>)}
       </>}
