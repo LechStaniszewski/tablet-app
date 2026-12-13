@@ -7,7 +7,7 @@ A touch-first 3D Home Assistant dashboard, packaged as a Home Assistant ingress 
 This install method requires Home Assistant OS or another Supervisor installation that supports apps. Home Assistant Container does not have the Apps store.
 
 1. On the computer with this project, open the Home Assistant Samba share (or another file transfer method that can write to the HA add-ons directory).
-2. Copy the project files into `/addons/local_apps/habitat_3d_kiosk/`. Keep `config.yaml`, `Dockerfile`, `server.mjs`, `package.json`, `src/`, and `public/` together in that directory. Do not copy `node_modules/` or `dist/`.
+2. Copy the project files into `/addons/local_apps/habitat_3d_kiosk/`. The build needs `config.yaml`, `Dockerfile`, `server.mjs`, `package.json`, `index.html`, `vite.config.ts`, `tsconfig.json`, `tsconfig.app.json`, `tailwind.config.js`, `postcss.config.js`, `layout.json`, `src/`, and `public/` in that directory. Do not copy `node_modules/`, `dist/`, or `tsconfig.app.tsbuildinfo`; Supervisor builds the frontend into `dist/`.
 3. In HA, open **Settings → Apps → Install app**. Open the top-right menu and choose **Check for updates**. The app should appear under **Local apps** as **Habitat 3D Kiosk**.
 4. Select it and choose **Install**. Supervisor builds the frontend and web server into an app container; this first build needs internet access to fetch npm and container packages.
 5. Start the app. Open **3D Kiosk** in the HA sidebar. It is served through HA ingress, so the dashboard detects the HA address automatically.
